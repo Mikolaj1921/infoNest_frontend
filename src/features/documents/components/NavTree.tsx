@@ -19,7 +19,7 @@ import {
   faTrash,
 } from '@fortawesome/free-solid-svg-icons';
 
-// ua: компонент для відображення 1 doc
+// ua: komponent для відображення 1 doc
 interface DocItemProps {
   doc: WorkspaceDocument;
 }
@@ -73,7 +73,6 @@ const FolderItem = ({ category, isExpanded, onToggle }: FolderItemProps) => {
   return (
     <div className="w-full space-y-1">
       {/* ua: додано group/folder для коректної появи кнопок дій при наведенні */}
-
       <div className="group/folder relative flex w-full items-center rounded-md hover:bg-accent">
         {/* ua: кнопка папки */}
         <button
@@ -88,7 +87,7 @@ const FolderItem = ({ category, isExpanded, onToggle }: FolderItemProps) => {
             }`}
           />
 
-          <span className="truncate font-medium ">{category.name}</span>
+          <span className="truncate font-medium">{category.name}</span>
 
           {/* ua: стрілка що обертається при змінах стану */}
           <FontAwesomeIcon
@@ -98,6 +97,7 @@ const FolderItem = ({ category, isExpanded, onToggle }: FolderItemProps) => {
             }`}
           />
         </button>
+
         {/* ua: блок дій папки при наведенні */}
         <div className="pointer-events-none absolute right-2 top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5 opacity-0 group-hover/folder:pointer-events-auto group-hover/folder:opacity-100 group-focus-within/folder:pointer-events-auto group-focus-within/folder:opacity-100">
           {/* ua: створення документа всередині папки */}
@@ -175,9 +175,10 @@ const FolderItem = ({ category, isExpanded, onToggle }: FolderItemProps) => {
 // ua: основний компонент для відображення дерева
 interface NavTreeProps {
   categories: WorkspaceCategory[];
+  searchQuery?: string;
 }
 
-export const NavTree = ({ categories }: NavTreeProps) => {
+export const NavTree = ({ categories, searchQuery = '' }: NavTreeProps) => {
   const params = useParams();
 
   // ua: динамічний айдішник воркспейсу
@@ -187,6 +188,8 @@ export const NavTree = ({ categories }: NavTreeProps) => {
   const activeDocId = typeof params?.docId === 'string' ? params.docId : '';
 
   const storageKey = `infonest-expanded-folders-${workspaceId}`;
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
+  const isSearchActive = normalizedQuery.length > 0;
 
   // ua: початковий стан відкритих папок
   const [expandedFolderIds, setExpandedFolderIds] = useState<string[]>(() => {
@@ -236,16 +239,53 @@ export const NavTree = ({ categories }: NavTreeProps) => {
     });
   };
 
+  // ua: фільтрація категорій та документів за пошуковим запитом
+  const filteredCategories = isSearchActive
+    ? categories.reduce<WorkspaceCategory[]>((filtered, category) => {
+        const categoryMatches = category.name
+          .toLocaleLowerCase()
+          .includes(normalizedQuery);
+
+        const matchingDocuments = category.documents.filter((doc) =>
+          doc.title.toLocaleLowerCase().includes(normalizedQuery),
+        );
+
+        if (categoryMatches) {
+          // ua: якщо збігається категорія, показуємо всі її документи
+          filtered.push(category);
+        } else if (matchingDocuments.length > 0) {
+          // ua: якщо збігаються документи, залишаємо їхню батьківську категорію
+          filtered.push({
+            ...category,
+            documents: matchingDocuments,
+          });
+        }
+
+        return filtered;
+      }, [])
+    : categories;
+
   return (
     <div className="w-full space-y-1 px-1">
-      {categories.map((category) => (
-        <FolderItem
-          key={category.id}
-          category={category}
-          isExpanded={expandedFolderIds.includes(category.id)}
-          onToggle={() => toggleFolder(category.id)}
-        />
-      ))}
+      {filteredCategories.length === 0 && isSearchActive ? (
+        <div className="px-3 py-3 text-center text-xs text-muted-foreground">
+          No matching categories or documents
+        </div>
+      ) : (
+        filteredCategories.map((category) => (
+          <FolderItem
+            key={category.id}
+            category={category}
+            // ua: під час пошуку автоматично розгортаємо категорії з результатами
+            isExpanded={
+              isSearchActive || expandedFolderIds.includes(category.id)
+            }
+            onToggle={
+              isSearchActive ? undefined : () => toggleFolder(category.id)
+            }
+          />
+        ))
+      )}
     </div>
   );
 };

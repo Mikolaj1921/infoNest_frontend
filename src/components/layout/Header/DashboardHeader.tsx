@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { useAuthActions, useAuthUser } from '@/store/useAuthStore';
 import { authService } from '@/services/auth.service';
 import { getApiErrorMessage } from '@/utils/api-error';
+import Breadcrumbs from './Breadcrumbs';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -42,6 +43,25 @@ export const DashboardHeader = () => {
 
   // ua: підключення глобальних клавіатурних комбінацій пошуку
   useSearchShortcut(isSearchOpen, setIsSearchOpen);
+
+  // ua: відкриття глобального пошуку за подією із Sidebar
+  useEffect(() => {
+    const handleOpenGlobalSearch = () => {
+      setIsSearchOpen(true);
+    };
+
+    window.addEventListener(
+      'infonest:open-global-search',
+      handleOpenGlobalSearch,
+    );
+
+    return () => {
+      window.removeEventListener(
+        'infonest:open-global-search',
+        handleOpenGlobalSearch,
+      );
+    };
+  }, []);
 
   // ua: ініціалізація аватару
   const getInitials = (nameString?: string) => {
@@ -103,12 +123,7 @@ export const DashboardHeader = () => {
   return (
     <>
       <header className="flex h-14 items-center justify-between border-b border-border bg-background/50 px-6 backdrop-blur-md relative z-30">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground pl-12 md:pl-0 select-none">
-          <span>Workspaces</span>
-          <span className="text-border">/</span>
-          <span className="font-medium text-foreground">infoNest Space</span>
-        </div>
-
+        <Breadcrumbs />
         <div className="flex items-center gap-4">
           <button
             type="button"

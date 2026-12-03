@@ -72,35 +72,56 @@ const WorkspaceDocuments = ({
 }) => {
   const { data: categories, isLoading } = useWorkspaceStructure(workspaceId);
 
-  if (isLoading) {
-    return <SidebarSkeleton />;
-  }
-
-  if (!categories || categories.length === 0) {
-    return (
-      <div className="px-3 py-2 text-xs italic text-muted-foreground/50">
-        No categories found
-      </div>
-    );
-  }
+  // ua: локальний пошуковий запит для дерева документів
+  const [searchQuery, setSearchQuery] = useState('');
 
   return (
-    <div>
-      {isActiveWorkspace && (
-        <div className="mb-1 flex justify-end px-2">
-          <button
-            type="button"
-            onClick={() => {
-              // Створення категорії викликається через modal store
-              window.dispatchEvent(new CustomEvent('infonest:create-category'));
-            }}
-            className="hidden"
-            aria-hidden="true"
-            tabIndex={-1}
-          />
+    <div className="space-y-2">
+      {/* ua: поле пошуку категорій та документів */}
+      <div className="relative px-2">
+        <FontAwesomeIcon
+          icon={faMagnifyingGlass}
+          className="absolute left-4 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground/60"
+        />
+
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Search folders and documents..."
+          aria-label="Search folders and documents"
+          className="h-8 w-full rounded-md border border-border/60 bg-background/50 pl-8 pr-3 text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 focus:border-primary/50 focus:ring-1 focus:ring-primary/20"
+        />
+      </div>
+
+      {isLoading ? (
+        <SidebarSkeleton />
+      ) : !categories || categories.length === 0 ? (
+        <div className="px-3 py-2 text-xs italic text-muted-foreground/50">
+          No categories found
         </div>
+      ) : (
+        <>
+          {isActiveWorkspace && (
+            <div className="mb-1 flex justify-end px-2">
+              <button
+                type="button"
+                onClick={() => {
+                  // Створення категорії викликається через modal store
+                  window.dispatchEvent(
+                    new CustomEvent('infonest:create-category'),
+                  );
+                }}
+                className="hidden"
+                aria-hidden="true"
+                tabIndex={-1}
+              />
+            </div>
+          )}
+
+          <NavTree categories={categories} searchQuery={searchQuery} />
+        </>
       )}
-      <NavTree categories={categories} />
     </div>
   );
 };
@@ -547,11 +568,18 @@ export const Sidebar = () => {
 
           <button
             type="button"
-            onClick={closeMenu}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-muted-foreground  hover:bg-accent hover:text-foreground"
+            onClick={() => {
+              closeMenu();
+
+              // ua: відкриття тієї самої глобальної палітри пошуку, що й у Header
+              window.dispatchEvent(new Event('infonest:open-global-search'));
+            }}
+            className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            aria-label="Open global search"
           >
             <FontAwesomeIcon icon={faMagnifyingGlass} className="h-4 w-4" />
             <span>Search</span>
+
             <kbd className="pointer-events-none ml-auto hidden h-5 select-none items-center gap-1 rounded border border-border bg-background px-1.5 font-mono text-[10px] font-medium text-muted-foreground shadow-sm sm:inline-flex">
               Ctrl K
             </kbd>
