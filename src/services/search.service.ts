@@ -21,6 +21,7 @@ class SearchService {
       return {
         workspaces: [],
         documents: [],
+        contentMatches: [],
         categories: [],
         taskCategories: [],
         tasks: [],

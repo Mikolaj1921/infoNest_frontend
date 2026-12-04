@@ -33,6 +33,13 @@ export interface SearchDocument {
   };
 }
 
+// ua: тип збігу в текстовому вмісті документа
+export interface SearchContentMatch {
+  document: SearchDocument;
+  snippet: string;
+  matchCount: number;
+}
+
 // ua: тип результату пошуку категорії документа
 export interface SearchCategory {
   id: string;
@@ -94,6 +101,7 @@ export interface SearchFile {
 export interface GlobalSearchResults {
   workspaces: SearchWorkspace[];
   documents: SearchDocument[];
+  contentMatches: SearchContentMatch[];
   categories: SearchCategory[];
   taskCategories: SearchTaskCategory[];
   tasks: SearchTask[];

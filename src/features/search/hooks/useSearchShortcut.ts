@@ -35,7 +35,9 @@ export function useSearchShortcut(
 
       // ua: перевірка Ctrl + K або Cmd + K
       const isSearchShortcut =
-        event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey);
+        typeof event.key === 'string' &&
+        event.key.toLowerCase() === 'k' &&
+        (event.ctrlKey || event.metaKey);
 
       if (!isSearchShortcut) {
         return;

@@ -24,7 +24,14 @@ import {
 
 import CommandPalette from '@/features/search/components/CommandPalette';
 import { useSearchShortcut } from '@/features/search/hooks/useSearchShortcut';
-import type { SearchDocument, SearchCategory } from '@/types/search';
+import type {
+  SearchWorkspace,
+  SearchDocument,
+  SearchCategory,
+  SearchTaskCategory,
+  SearchTask,
+  SearchFile,
+} from '@/types/search';
 
 // ua: базовий хедер для сторінки Dashboard
 export const DashboardHeader = () => {
@@ -108,6 +115,11 @@ export const DashboardHeader = () => {
     };
   }, []);
 
+  // ua: перехід до вибраного робочого простору
+  const handleSelectWorkspace = (workspace: SearchWorkspace) => {
+    router.push(`/workspaces/${workspace.id}`);
+  };
+
   // ua: перехід до вибраного документа
   const handleSelectDocument = (document: SearchDocument) => {
     router.push(
@@ -118,6 +130,23 @@ export const DashboardHeader = () => {
   // ua: перехід до Workspace з відкритою вкладкою документів
   const handleSelectCategory = (category: SearchCategory) => {
     router.push(`/workspaces/${category.workspaceId}?tab=documents`);
+  };
+
+  // ua: перехід до Workspace з відкритою вкладкою Kanban
+  const handleSelectTaskCategory = (category: SearchTaskCategory) => {
+    router.push(`/workspaces/${category.workspaceId}?tab=kanban`);
+  };
+
+  // ua: перехід до Workspace з відкритою вкладкою Kanban
+  const handleSelectTask = (task: SearchTask) => {
+    router.push(`/workspaces/${task.column.workspaceId}?tab=kanban`);
+  };
+
+  // ua: перехід до документа, до якого прикріплений файл
+  const handleSelectFile = (file: SearchFile) => {
+    router.push(
+      `/workspaces/${file.document.category.workspaceId}/documents/${file.documentId}`,
+    );
   };
 
   return (
@@ -218,8 +247,12 @@ export const DashboardHeader = () => {
       <CommandPalette
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
+        onSelectWorkspace={handleSelectWorkspace}
         onSelectDocument={handleSelectDocument}
         onSelectCategory={handleSelectCategory}
+        onSelectTaskCategory={handleSelectTaskCategory}
+        onSelectTask={handleSelectTask}
+        onSelectFile={handleSelectFile}
       />
     </>
   );
