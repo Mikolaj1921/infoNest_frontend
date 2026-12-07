@@ -27,6 +27,7 @@ import { useSearchShortcut } from '@/features/search/hooks/useSearchShortcut';
 import type {
   SearchWorkspace,
   SearchDocument,
+  SearchContentMatch,
   SearchCategory,
   SearchTaskCategory,
   SearchTask,
@@ -124,6 +125,16 @@ export const DashboardHeader = () => {
   const handleSelectDocument = (document: SearchDocument) => {
     router.push(
       `/workspaces/${document.category.workspaceId}/documents/${document.id}`,
+    );
+  };
+
+  // ua: перехід до конкретного збігу в тексті документа
+  const handleSelectContentMatch = (
+    contentMatch: SearchContentMatch,
+    query: string,
+  ) => {
+    router.push(
+      `/workspaces/${contentMatch.document.category.workspaceId}/documents/${contentMatch.document.id}?search=${encodeURIComponent(query)}`,
     );
   };
 
@@ -249,6 +260,7 @@ export const DashboardHeader = () => {
         onClose={() => setIsSearchOpen(false)}
         onSelectWorkspace={handleSelectWorkspace}
         onSelectDocument={handleSelectDocument}
+        onSelectContentMatch={handleSelectContentMatch}
         onSelectCategory={handleSelectCategory}
         onSelectTaskCategory={handleSelectTaskCategory}
         onSelectTask={handleSelectTask}

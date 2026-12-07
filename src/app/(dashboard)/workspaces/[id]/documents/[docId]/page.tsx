@@ -1,11 +1,12 @@
 // main doc page
 // ua: головна сторінка док, що містить редактор та вкладку з додатками
+// upd: search light
 
 'use client';
 
 // react & libs
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { enUS } from 'date-fns/locale';
@@ -30,10 +31,14 @@ const DEFAULT_CONTENT = '<h1>New Document</h1><p>Start writing here...</p>';
 export default function DocumentPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { onOpen } = useModal(); // for modal to show revision history
 
   const docId = String(params.docId ?? params.docid ?? '');
+
+  // ua: пошуковий запит, переданий із глобального пошуку
+  const searchQuery = searchParams.get('search') ?? '';
 
   const { data: document, isLoading, isError, error } = useDocument(docId);
 
@@ -362,6 +367,7 @@ export default function DocumentPage() {
           documentId={docId}
           initialContent={htmlContent}
           onContentChange={handleContentChange}
+          searchTerm={searchQuery}
           editable
         />
       </section>

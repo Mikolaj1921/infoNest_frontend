@@ -15,6 +15,7 @@ import { Toolbar } from './Toolbar';
 import { EditorBubbleMenu } from './EditorBubbleMenu';
 import { useEditorUpload } from '../hooks/useEditorUpload';
 import { editorExtensions } from '../extensions/editorExtensions';
+import { searchHighlightPluginKey } from '../extensions/SearchHighlight';
 
 // component
 export const Editor = ({
@@ -22,6 +23,7 @@ export const Editor = ({
   initialContent,
   onContentChange,
   editable = true,
+  searchTerm = '',
 }: EditorProps) => {
   const initialContentRef = useRef(initialContent);
   const onContentChangeRef = useRef(onContentChange);
@@ -55,6 +57,38 @@ export const Editor = ({
       editor.commands.setContent(initialContent, { emitUpdate: false });
     }
   }, [initialContent, editor]);
+
+  // ua: встановлення пошукового запиту та підсвічування знайденого тексту
+  useEffect(() => {
+    if (!editor) return;
+
+    const normalizedSearchTerm = searchTerm.trim();
+
+    // ua: передаємо запит у ProseMirror-плагін
+    editor.view.dispatch(
+      editor.state.tr.setMeta(searchHighlightPluginKey, normalizedSearchTerm),
+    );
+
+    if (!normalizedSearchTerm) {
+      return;
+    }
+
+    // ua: прокручуємо редактор до першого знайденого входження
+    const animationFrameId = window.requestAnimationFrame(() => {
+      const firstMatch = editor.view.dom.querySelector<HTMLElement>(
+        '.search-match-highlight',
+      );
+
+      firstMatch?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(animationFrameId);
+    };
+  }, [editor, searchTerm]);
 
   useEffect(() => {
     if (!editor) return;

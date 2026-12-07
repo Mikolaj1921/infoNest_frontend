@@ -22,6 +22,10 @@ interface CommandPaletteProps {
   onClose: () => void;
   onSelectWorkspace?: (workspace: SearchWorkspace) => void;
   onSelectDocument?: (document: SearchDocument) => void;
+  onSelectContentMatch?: (
+    contentMatch: SearchContentMatch,
+    query: string,
+  ) => void;
   onSelectCategory?: (category: SearchCategory) => void;
   onSelectTaskCategory?: (category: SearchTaskCategory) => void;
   onSelectTask?: (task: SearchTask) => void;
@@ -60,6 +64,7 @@ export default function CommandPalette({
   onClose,
   onSelectWorkspace,
   onSelectDocument,
+  onSelectContentMatch,
   onSelectCategory,
   onSelectTaskCategory,
   onSelectTask,
@@ -94,6 +99,12 @@ export default function CommandPalette({
   // ua: обробка вибору документа
   const handleDocumentSelect = (document: SearchDocument) => {
     onSelectDocument?.(document);
+    handleClose();
+  };
+
+  // ua: обробка вибору збігу в тексті документа
+  const handleContentMatchSelect = (contentMatch: SearchContentMatch) => {
+    onSelectContentMatch?.(contentMatch, query.trim());
     handleClose();
   };
 
@@ -223,12 +234,15 @@ export default function CommandPalette({
                       <Command.Item
                         key={`content-${contentMatch.document.id}`}
                         value={`content-${contentMatch.document.id}`}
-                        onSelect={() =>
-                          handleDocumentSelect(contentMatch.document)
-                        }
+                        onSelect={() => {
+                          handleContentMatchSelect(contentMatch);
+                        }}
                         className="flex cursor-pointer flex-col items-start gap-1 rounded-md px-3 py-3 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
                       >
-                        <span className="font-medium text-foreground">
+                        <span
+                          className="font-medium text-foreground"
+                          onClick={() => window.alert('CONTENT MATCH CLICKED')}
+                        >
                           {contentMatch.document.title}
                         </span>
 

@@ -53,7 +53,6 @@ export const documentService = {
         `/workspaces/${workspaceId}/structure`,
       );
 
-      console.log('[infoNest DEBUG] Дані структури від бекенду:', data);
       const res: WorkspaceStructureResponse | null = data;
 
       if (res && typeof res === 'object' && res.success === true && res.data) {
@@ -87,9 +86,6 @@ export const documentService = {
       return [];
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 404) {
-        console.log(
-          `[infoNest] Workspace ${workspaceId} is empty. Rendering empty Sidebar structure.`,
-        );
         return [];
       }
       return Promise.reject(error);

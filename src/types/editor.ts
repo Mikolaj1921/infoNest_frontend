@@ -8,6 +8,7 @@ export interface EditorProps {
   initialContent: string;
   onContentChange: (htmlContent: string, isDirty: boolean) => void;
   editable?: boolean;
+  searchTerm?: string;
 }
 
 // ua: пропси панелі інструментів

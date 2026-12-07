@@ -176,7 +176,6 @@ describe('documentService', () => {
       const result = await documentService.getWorkspaceStructure('ws-999');
 
       expect(result).toEqual([]);
-      expect(console.log).toHaveBeenCalled();
     });
 
     // 8. Інші HTTP-помилки

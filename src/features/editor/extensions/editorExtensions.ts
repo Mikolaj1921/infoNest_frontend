@@ -7,6 +7,7 @@ import { TextStyle, Color } from '@tiptap/extension-text-style';
 import { TableKit } from '@tiptap/extension-table';
 
 import { ParagraphStyle } from './ParagraphStyle';
+import { SearchHighlight } from './SearchHighlight';
 
 // ua: конфігурація всіх розширень редактора
 export const editorExtensions = [
@@ -18,6 +19,9 @@ export const editorExtensions = [
 
   // ua: додаткові стилі звичайних абзаців
   ParagraphStyle,
+
+  // ua: пошук та підсвічування тексту без зміни HTML документа
+  SearchHighlight,
 
   Placeholder.configure({
     placeholder: 'Please start typing your text here...',
