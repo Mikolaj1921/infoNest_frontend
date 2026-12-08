@@ -1,7 +1,13 @@
 'use client';
 
 // ua: для керування станом меню та шириною сайдбару
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 
 // ua: Імпорти навігації Next.js та Zustand-стору
 import Link from 'next/link';
@@ -47,6 +53,28 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 
 type WorkspaceSection = 'documents' | 'kanban' | 'whiteboard';
+
+// ua: варіанти сортування воркспейсів у сайдбарі
+type WorkspaceSortOption =
+  | 'name-asc'
+  | 'name-desc'
+  | 'created-desc'
+  | 'created-asc'
+  | 'updated-desc'
+  | 'updated-asc';
+
+// ua: доступні варіанти сортування воркспейсів
+const workspaceSortOptions: {
+  value: WorkspaceSortOption;
+  label: string;
+}[] = [
+  { value: 'name-asc', label: 'Name (A–Z)' },
+  { value: 'name-desc', label: 'Name (Z–A)' },
+  { value: 'created-desc', label: 'Created: newest' },
+  { value: 'created-asc', label: 'Created: oldest' },
+  { value: 'updated-desc', label: 'Updated: newest' },
+  { value: 'updated-asc', label: 'Updated: oldest' },
+];
 
 type WorkspaceNavigationProps = {
   workspace: {
@@ -396,6 +424,83 @@ export const Sidebar = () => {
   // ua: ширина сайдбару для desktop
   const [sidebarWidth, setSidebarWidth] = useState(256);
 
+  // ua: критерій сортування воркспейсів
+  const [workspaceSort, setWorkspaceSort] =
+    useState<WorkspaceSortOption>('name-asc');
+
+  // ua: стан та посилання для власного меню сортування воркспейсів
+  const [isWorkspaceSortOpen, setIsWorkspaceSortOpen] = useState(false);
+  const workspaceSortRef = useRef<HTMLDivElement>(null);
+
+  // ua: закриття меню сортування при кліку поза ним або натисканні Escape
+  useEffect(() => {
+    if (!isWorkspaceSortOpen) return;
+
+    const handleOutsideClick = (event: PointerEvent) => {
+      const target = event.target;
+
+      if (
+        target instanceof Node &&
+        workspaceSortRef.current &&
+        !workspaceSortRef.current.contains(target)
+      ) {
+        setIsWorkspaceSortOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsWorkspaceSortOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isWorkspaceSortOpen]);
+
+  // ua: сортування воркспейсів без зміни початкового масиву React Query
+  const sortedWorkspaces = useMemo(() => {
+    if (!workspaces) return [];
+
+    return [...workspaces].sort((a, b) => {
+      switch (workspaceSort) {
+        case 'name-asc':
+          return a.name.localeCompare(b.name);
+
+        case 'name-desc':
+          return b.name.localeCompare(a.name);
+
+        case 'created-desc':
+          return (
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+
+        case 'created-asc':
+          return (
+            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+          );
+
+        case 'updated-desc':
+          return (
+            new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+          );
+
+        case 'updated-asc':
+          return (
+            new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()
+          );
+
+        default:
+          return 0;
+      }
+    });
+  }, [workspaces, workspaceSort]);
+
   // ua: зберігаємо початкові координати перетягування
   const resizeStartRef = useRef<{
     startX: number;
@@ -588,25 +693,88 @@ export const Sidebar = () => {
 
         {/* ua: Список воркспейсів та їхні розділи */}
         <nav className="flex-1 overflow-y-auto px-2 py-4">
-          <div className="mb-2 flex select-none items-center justify-between px-3">
+          <div className="mb-2 flex select-none items-center justify-between gap-1 px-3">
             <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">
               Workspaces
             </span>
-            <button
-              type="button"
-              onClick={() => setIsCreateModalOpen(true)}
-              className="rounded-md p-1 text-muted-foreground  hover:bg-accent hover:text-foreground"
-              title="Create workspace"
-              aria-label="Create workspace"
-            >
-              <FontAwesomeIcon icon={faPlus} className="h-3 w-3" />
-            </button>
+
+            <div className="flex min-w-0 items-center gap-1">
+              {/* ua: власне меню вибору критерію сортування воркспейсів */}
+              <div ref={workspaceSortRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setIsWorkspaceSortOpen((previous) => !previous)
+                  }
+                  aria-label="Sort workspaces"
+                  aria-expanded={isWorkspaceSortOpen}
+                  aria-haspopup="true"
+                  title="Sort workspaces"
+                  className="flex h-7 max-w-[118px] items-center gap-1 rounded-md border border-border/60 bg-background/50 px-2 text-[10px] text-muted-foreground outline-none transition-colors hover:border-border hover:bg-accent/50 hover:text-foreground focus-visible:border-primary/50 focus-visible:ring-1 focus-visible:ring-primary/20"
+                >
+                  <span className="truncate">
+                    {
+                      workspaceSortOptions.find(
+                        (option) => option.value === workspaceSort,
+                      )?.label
+                    }
+                  </span>
+                  <FontAwesomeIcon
+                    icon={faChevronDown}
+                    className={`h-2.5 w-2.5 shrink-0 transition-transform duration-200 ${
+                      isWorkspaceSortOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {isWorkspaceSortOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Workspace sorting options"
+                    className="absolute right-0 top-full z-50 mt-1 w-40 overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-xl shadow-black/10"
+                  >
+                    {workspaceSortOptions.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={workspaceSort === option.value}
+                        onClick={() => {
+                          setWorkspaceSort(option.value);
+                          setIsWorkspaceSortOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs transition-colors ${
+                          workspaceSort === option.value
+                            ? 'bg-primary/10 font-medium text-primary'
+                            : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                        }`}
+                      >
+                        <span>{option.label}</span>
+                        {workspaceSort === option.value && (
+                          <span className="ml-2 text-[10px]">✓</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsCreateModalOpen(true)}
+                className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                title="Create workspace"
+                aria-label="Create workspace"
+              >
+                <FontAwesomeIcon icon={faPlus} className="h-3 w-3" />
+              </button>
+            </div>
           </div>
 
           {isWorkspacesLoading ? (
             <SidebarSkeleton />
-          ) : workspaces && workspaces.length > 0 ? (
-            workspaces.map((workspace) => (
+          ) : sortedWorkspaces.length > 0 ? (
+            sortedWorkspaces.map((workspace) => (
               <WorkspaceNavigation
                 key={workspace.id}
                 workspace={workspace}
