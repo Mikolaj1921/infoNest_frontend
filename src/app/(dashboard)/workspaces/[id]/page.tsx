@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -15,6 +15,9 @@ import {
   faFolder,
   faPen,
   faTrash,
+  faSort,
+  faChevronDown,
+  faCheck,
 } from '@fortawesome/free-solid-svg-icons';
 // dnd libs
 import { DragDropProvider } from '@dnd-kit/react';
@@ -39,6 +42,150 @@ import WhiteboardWrapper from '@/features/whiteboard/components/WhiteboardWrappe
 import { useModal } from '@/hooks/use-modal-store';
 // kanban
 import { BoardTask, TaskCategory } from '@/types/kanban';
+
+type SortOption =
+  | 'name-asc'
+  | 'name-desc'
+  | 'created-desc'
+  | 'created-asc'
+  | 'updated-desc'
+  | 'updated-asc';
+
+const SORT_OPTIONS: { value: SortOption; label: string }[] = [
+  { value: 'name-asc', label: 'Name (A–Z)' },
+  { value: 'name-desc', label: 'Name (Z–A)' },
+  { value: 'created-desc', label: 'Created (newest first)' },
+  { value: 'created-asc', label: 'Created (oldest first)' },
+  { value: 'updated-desc', label: 'Updated (newest first)' },
+  { value: 'updated-asc', label: 'Updated (oldest first)' },
+];
+
+type SortableItem = {
+  createdAt: string;
+  updatedAt: string;
+};
+
+// ua: спільна функція сортування категорій і документів
+function sortItems<T extends SortableItem>(
+  items: T[],
+  option: SortOption,
+  getName: (item: T) => string,
+): T[] {
+  return [...items].sort((a, b) => {
+    switch (option) {
+      case 'name-asc':
+        return getName(a).localeCompare(getName(b), undefined, {
+          sensitivity: 'base',
+        });
+      case 'name-desc':
+        return getName(b).localeCompare(getName(a), undefined, {
+          sensitivity: 'base',
+        });
+      case 'created-desc':
+        return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+      case 'created-asc':
+        return Date.parse(a.createdAt) - Date.parse(b.createdAt);
+      case 'updated-desc':
+        return Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
+      case 'updated-asc':
+        return Date.parse(a.updatedAt) - Date.parse(b.updatedAt);
+      default:
+        return 0;
+    }
+  });
+}
+
+// ua: спільний dropdown сортування з автозакриттям поза меню та клавішею Escape
+function SortDropdown({
+  value,
+  onChange,
+  label,
+}: {
+  value: SortOption;
+  onChange: (value: SortOption) => void;
+  label: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const selectedOption =
+    SORT_OPTIONS.find((option) => option.value === value) ?? SORT_OPTIONS[0];
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  return (
+    <div ref={dropdownRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setIsOpen((current) => !current)}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-label={label}
+        className="flex items-center gap-2 rounded-lg border border-border/60 bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent"
+      >
+        <FontAwesomeIcon icon={faSort} className="h-3 w-3" />
+        <span className="max-w-[150px] truncate">{selectedOption.label}</span>
+        <FontAwesomeIcon
+          icon={faChevronDown}
+          className={`h-3 w-3 ${isOpen ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {isOpen && (
+        <div
+          role="listbox"
+          aria-label={label}
+          className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-popover p-1.5 shadow-xl"
+        >
+          {SORT_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="option"
+              aria-selected={value === option.value}
+              onClick={() => {
+                onChange(option.value);
+                setIsOpen(false);
+              }}
+              className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs transition-colors ${
+                value === option.value
+                  ? 'bg-primary/10 font-medium text-primary'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+              }`}
+            >
+              <span>{option.label}</span>
+              {value === option.value && (
+                <FontAwesomeIcon icon={faCheck} className="ml-2 h-3 w-3" />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 type TaskGroups = Record<string, BoardTask[]>;
 type SortableColumn = {
@@ -76,6 +223,41 @@ export default function WorkspacePage() {
     isLoading: isDocumentsLoading,
     isError: isDocumentsError,
   } = useWorkspaceStructure(workspaceId);
+
+  // ua: окремі налаштування сортування для категорій і документів кожної категорії
+  const [categorySort, setCategorySort] = useState<SortOption>('name-asc');
+  const [documentSortByCategory, setDocumentSortByCategory] = useState<
+    Record<string, SortOption>
+  >({});
+
+  // ua: сортування виконується локально, початкові масиви з React Query не мутуються
+  const sortedDocumentCategories = useMemo(() => {
+    if (!documentCategories) return [];
+
+    const categoriesWithSortedDocuments = documentCategories.map(
+      (category) => ({
+        ...category,
+        documents: sortItems(
+          category.documents,
+          documentSortByCategory[category.id] ?? 'name-asc',
+          (document) => document.title,
+        ),
+      }),
+    );
+
+    return sortItems(
+      categoriesWithSortedDocuments,
+      categorySort,
+      (category) => category.name,
+    );
+  }, [documentCategories, categorySort, documentSortByCategory]);
+
+  const handleDocumentSortChange = (categoryId: string, option: SortOption) => {
+    setDocumentSortByCategory((current) => ({
+      ...current,
+      [categoryId]: option,
+    }));
+  };
 
   const createColumnMutation = useCreateColumn(workspaceId);
   const reorderTasksMutation = useReorderTasks(workspaceId);
@@ -419,14 +601,23 @@ export default function WorkspacePage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onOpen('createCategory')}
-              className="flex shrink-0 items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 transition cursor-pointer"
-            >
-              <FontAwesomeIcon icon={faPlus} className="h-3 w-3" />
-              <span>New Category</span>
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              {documentCategories?.length ? (
+                <SortDropdown
+                  value={categorySort}
+                  onChange={setCategorySort}
+                  label="Sort categories"
+                />
+              ) : null}
+              <button
+                type="button"
+                onClick={() => onOpen('createCategory')}
+                className="flex shrink-0 items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 transition cursor-pointer"
+              >
+                <FontAwesomeIcon icon={faPlus} className="h-3 w-3" />
+                <span>New Category</span>
+              </button>
+            </div>
           </div>
 
           {isDocumentsLoading ? (
@@ -444,7 +635,7 @@ export default function WorkspacePage() {
             </div>
           ) : documentCategories?.length ? (
             <div className="space-y-6">
-              {documentCategories.map((category) => (
+              {sortedDocumentCategories.map((category) => (
                 <section
                   key={category.id}
                   className="overflow-hidden rounded-2xl border border-border/60 bg-card/40"
@@ -468,6 +659,17 @@ export default function WorkspacePage() {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
+                      {category.documents.length > 0 && (
+                        <SortDropdown
+                          value={
+                            documentSortByCategory[category.id] ?? 'name-asc'
+                          }
+                          onChange={(option) =>
+                            handleDocumentSortChange(category.id, option)
+                          }
+                          label={`Sort documents in ${category.name}`}
+                        />
+                      )}
                       <button
                         type="button"
                         onClick={() =>
