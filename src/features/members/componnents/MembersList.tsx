@@ -1,23 +1,37 @@
 'use client';
 
 // ua: компонент для відображення та управління учасниками Workspace
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { useAuthUser } from '@/store/useAuthStore';
-import type { WorkspaceMember } from '@/types/member';
+import type { WorkspaceMember, WorkspaceMemberRole } from '@/types/member';
 
 import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
 import { useUpdateMemberRole } from '../hooks/useUpdateMemberRole';
-import { useRemoveMember } from '../hooks/useRemoveMember';
 
 import { MemberItem } from './MemberItem';
+import { AddMemberForm } from './AddMemberForm';
+import { RemoveMemberDialog } from './RemoveMemberDialog';
+import { LeaveWorkspaceDialog } from './LeaveWorkspaceDialog';
 
 interface MembersListProps {
   workspaceId: string;
+  workspaceName: string;
 }
 
-export const MembersList = ({ workspaceId }: MembersListProps) => {
+export const MembersList = ({
+  workspaceId,
+  workspaceName,
+}: MembersListProps) => {
+  const router = useRouter();
   const currentUser = useAuthUser();
+
+  const [selectedMember, setSelectedMember] = useState<WorkspaceMember | null>(
+    null,
+  );
+
+  const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
 
   // ua: отримання учасників Workspace
   const {
@@ -27,9 +41,8 @@ export const MembersList = ({ workspaceId }: MembersListProps) => {
     refetch,
   } = useWorkspaceMembers(workspaceId);
 
-  // ua: hooks для управління учасниками
+  // ua: хук зміни ролі
   const updateMemberRole = useUpdateMemberRole();
-  const removeMember = useRemoveMember();
 
   // ua: визначення ролі поточного користувача
   const currentUserRole = useMemo(
@@ -40,7 +53,7 @@ export const MembersList = ({ workspaceId }: MembersListProps) => {
   // ua: зміна ролі учасника
   const handleUpdateRole = (
     userId: string,
-    role: 'Admin' | 'Editor' | 'Viewer' | 'Guest',
+    role: Exclude<WorkspaceMemberRole, 'Owner'>,
   ) => {
     updateMemberRole.mutate({
       workspaceId,
@@ -49,12 +62,10 @@ export const MembersList = ({ workspaceId }: MembersListProps) => {
     });
   };
 
-  // ua: видалення учасника
-  const handleRemove = (member: WorkspaceMember) => {
-    removeMember.mutate({
-      workspaceId,
-      userId: member.userId,
-    });
+  // ua: успішний вихід із Workspace
+  const handleLeaveSuccess = () => {
+    setIsLeaveDialogOpen(false);
+    router.push('/workspaces');
   };
 
   // ua: стан завантаження
@@ -96,7 +107,7 @@ export const MembersList = ({ workspaceId }: MembersListProps) => {
     );
   }
 
-  // ua: перевірка авторизації та наявності поточного користувача у Workspace
+  // ua: перевірка поточного користувача та його ролі
   if (!currentUser || !currentUserRole) {
     return (
       <p className="py-4 text-sm text-gray-500 dark:text-gray-400">
@@ -105,41 +116,83 @@ export const MembersList = ({ workspaceId }: MembersListProps) => {
     );
   }
 
-  // ua: порожній список учасників
-  if (members.length === 0) {
-    return (
-      <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">
-        No workspace members found.
-      </p>
-    );
-  }
-
   return (
     <div className="w-full">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+            Workspace members
+          </h2>
+
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Manage members and their permissions.
+          </p>
+        </div>
+
+        {currentUserRole !== 'Owner' && (
+          <button
+            type="button"
+            onClick={() => setIsLeaveDialogOpen(true)}
+            className="rounded-md border border-red-300 px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-900/20"
+          >
+            Leave workspace
+          </button>
+        )}
+      </div>
+
+      <AddMemberForm
+        workspaceId={workspaceId}
+        currentUserRole={currentUserRole}
+      />
+
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
           Members
-        </h2>
+        </h3>
 
         <span className="text-sm text-gray-500 dark:text-gray-400">
           {members.length} {members.length === 1 ? 'member' : 'members'}
         </span>
       </div>
 
-      <div className="divide-y divide-gray-200 dark:divide-gray-700">
-        {members.map((member) => (
-          <MemberItem
-            key={member.id}
-            member={member}
-            currentUserId={currentUser.id}
-            currentUserRole={currentUserRole}
-            onUpdateRole={handleUpdateRole}
-            onRemove={handleRemove}
-            isUpdatingRole={updateMemberRole.isPending}
-            isRemoving={removeMember.isPending}
-          />
-        ))}
-      </div>
+      {members.length === 0 ? (
+        <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">
+          No workspace members found.
+        </p>
+      ) : (
+        <div className="divide-y divide-gray-200 dark:divide-gray-700">
+          {members.map((member) => (
+            <MemberItem
+              key={member.id}
+              member={member}
+              currentUserId={currentUser.id}
+              currentUserRole={currentUserRole}
+              onUpdateRole={handleUpdateRole}
+              onRemove={setSelectedMember}
+              isUpdatingRole={
+                updateMemberRole.isPending &&
+                updateMemberRole.variables?.userId === member.userId
+              }
+              isRemoving={false}
+            />
+          ))}
+        </div>
+      )}
+
+      <RemoveMemberDialog
+        workspaceId={workspaceId}
+        member={selectedMember}
+        onClose={() => setSelectedMember(null)}
+      />
+
+      <LeaveWorkspaceDialog
+        workspaceId={workspaceId}
+        workspaceName={workspaceName}
+        currentUserRole={currentUserRole}
+        isOpen={isLeaveDialogOpen}
+        onClose={() => setIsLeaveDialogOpen(false)}
+        onSuccess={handleLeaveSuccess}
+      />
     </div>
   );
 };
