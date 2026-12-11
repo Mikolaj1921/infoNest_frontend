@@ -52,12 +52,11 @@ export default function MembersPage() {
   return (
     <div className="mx-auto w-full max-w-5xl p-6">
       <div className="mb-8">
-        <p className="mb-2 text-sm text-gray-500 dark:text-gray-400">
-          {workspace.name}
-        </p>
-
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Members
+          Members of workspace{' '}
+          <span className="text-blue-600 dark:text-blue-400">
+            {workspace.name}
+          </span>
         </h1>
 
         <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">

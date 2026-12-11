@@ -1,6 +1,10 @@
 'use client';
 
 // ua: компонент для відображення окремого учасника Workspace (member)
+import { useEffect, useRef, useState } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCheck, faChevronDown } from '@fortawesome/free-solid-svg-icons';
+
 import type { WorkspaceMember, WorkspaceMemberRole } from '@/types/member';
 
 interface MemberItemProps {
@@ -50,8 +54,10 @@ export const MemberItem = ({
   isUpdatingRole,
   isRemoving,
 }: MemberItemProps) => {
-  const isCurrentUser = member.userId === currentUserId;
+  const [isRoleMenuOpen, setIsRoleMenuOpen] = useState(false);
+  const roleMenuRef = useRef<HTMLDivElement>(null);
 
+  const isCurrentUser = member.userId === currentUserId;
   const canManage = canManageMember(currentUserRole, member);
 
   // ua: Admin не може підвищувати наявного учасника до Admin
@@ -69,16 +75,42 @@ export const MemberItem = ({
     !isCurrentUser &&
     (currentUserRole === 'Owner' || currentUserRole === 'Admin');
 
-  const handleRoleChange = (role: WorkspaceMemberRole) => {
-    if (
-      role === 'Owner' ||
-      role === member.role ||
-      !availableRoles.includes(role)
-    ) {
+  // ua: закриття dropdown при кліку поза ним або натисканні Escape
+  useEffect(() => {
+    if (!isRoleMenuOpen) return;
+
+    const handleClickOutside = (event: PointerEvent) => {
+      if (
+        roleMenuRef.current &&
+        !roleMenuRef.current.contains(event.target as Node)
+      ) {
+        setIsRoleMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsRoleMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+
+    return () => {
+      document.removeEventListener('pointerdown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isRoleMenuOpen]);
+
+  // ua: зміна ролі учасника
+  const handleRoleChange = (role: Exclude<WorkspaceMemberRole, 'Owner'>) => {
+    if (role === member.role || !availableRoles.includes(role)) {
       return;
     }
 
     onUpdateRole(member.userId, role);
+    setIsRoleMenuOpen(false);
   };
 
   return (
@@ -110,21 +142,59 @@ export const MemberItem = ({
 
       <div className="flex shrink-0 items-center gap-2">
         {canChangeRole ? (
-          <select
-            value={member.role}
-            onChange={(event) =>
-              handleRoleChange(event.target.value as WorkspaceMemberRole)
-            }
-            disabled={isUpdatingRole || isRemoving}
-            aria-label={`Role of ${member.user.name}`}
-            className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
-          >
-            {availableRoles.map((role) => (
-              <option key={role} value={role}>
-                {role}
-              </option>
-            ))}
-          </select>
+          <div ref={roleMenuRef} className="relative w-36">
+            <button
+              type="button"
+              onClick={() => setIsRoleMenuOpen((prev) => !prev)}
+              disabled={isUpdatingRole || isRemoving}
+              aria-label={`Role of ${member.user.name}`}
+              aria-haspopup="listbox"
+              aria-expanded={isRoleMenuOpen}
+              className="flex w-full items-center justify-between gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+            >
+              <span>{member.role}</span>
+
+              <FontAwesomeIcon
+                icon={faChevronDown}
+                className={`text-xs text-muted-foreground transition-transform duration-200 ${
+                  isRoleMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isRoleMenuOpen && (
+              <div
+                role="listbox"
+                aria-label={`Select role for ${member.user.name}`}
+                className="absolute right-0 top-full z-50 mt-1 w-full overflow-hidden rounded-lg border border-gray-300 bg-white p-1 text-gray-900 shadow-xl shadow-black/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+              >
+                {availableRoles.map((role) => {
+                  const isSelected = member.role === role;
+
+                  return (
+                    <button
+                      key={role}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => handleRoleChange(role)}
+                      className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm transition-colors ${
+                        isSelected
+                          ? 'bg-primary/10 font-medium text-primary'
+                          : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                      }`}
+                    >
+                      <span>{role}</span>
+
+                      {isSelected && (
+                        <FontAwesomeIcon icon={faCheck} className="text-xs" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         ) : (
           <span className="rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-300">
             {member.role}
