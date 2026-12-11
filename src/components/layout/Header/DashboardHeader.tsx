@@ -84,10 +84,10 @@ export const DashboardHeader = () => {
   // ua: мутація для безпечного виходу з системи (logout)
   const { mutate: handleLogout, isPending: isLoggingOut } = useMutation({
     mutationFn: () => authService.logout(),
-    onSuccess: (data) => {
+    onSuccess: () => {
       clearAuth();
-      toast.success(data.message || 'Logged out successfully');
-      window.location.href = '/login'; // ua: повний редірект для очищення стану додатку
+      toast.success('Logged out successfully');
+      window.location.href = '/login';
     },
     onError: (error) => {
       const message = getApiErrorMessage(error);

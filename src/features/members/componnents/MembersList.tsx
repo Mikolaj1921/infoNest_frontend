@@ -9,6 +9,7 @@ import type { WorkspaceMember, WorkspaceMemberRole } from '@/types/member';
 
 import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
 import { useUpdateMemberRole } from '../hooks/useUpdateMemberRole';
+import { useRemoveMember } from '../hooks/useRemoveMember';
 
 import { MemberItem } from './MemberItem';
 import { AddMemberForm } from './AddMemberForm';
@@ -41,8 +42,9 @@ export const MembersList = ({
     refetch,
   } = useWorkspaceMembers(workspaceId);
 
-  // ua: хук зміни ролі
+  // ua: хуки для зміни ролі та видалення учасника
   const updateMemberRole = useUpdateMemberRole();
+  const removeMember = useRemoveMember();
 
   // ua: визначення ролі поточного користувача
   const currentUserRole = useMemo(
@@ -60,6 +62,28 @@ export const MembersList = ({
       userId,
       payload: { role },
     });
+  };
+
+  // ua: вибір учасника для видалення
+  const handleRemoveMember = (member: WorkspaceMember) => {
+    setSelectedMember(member);
+  };
+
+  // ua: підтвердження видалення учасника
+  const handleConfirmRemove = () => {
+    if (!selectedMember || removeMember.isPending) return;
+
+    removeMember.mutate(
+      {
+        workspaceId,
+        userId: selectedMember.userId,
+      },
+      {
+        onSuccess: () => {
+          setSelectedMember(null);
+        },
+      },
+    );
   };
 
   // ua: успішний вихід із Workspace
@@ -168,21 +192,25 @@ export const MembersList = ({
               currentUserId={currentUser.id}
               currentUserRole={currentUserRole}
               onUpdateRole={handleUpdateRole}
-              onRemove={setSelectedMember}
+              onRemove={handleRemoveMember}
               isUpdatingRole={
                 updateMemberRole.isPending &&
                 updateMemberRole.variables?.userId === member.userId
               }
-              isRemoving={false}
+              isRemoving={
+                removeMember.isPending &&
+                removeMember.variables?.userId === member.userId
+              }
             />
           ))}
         </div>
       )}
 
       <RemoveMemberDialog
-        workspaceId={workspaceId}
         member={selectedMember}
+        isPending={removeMember.isPending}
         onClose={() => setSelectedMember(null)}
+        onConfirm={handleConfirmRemove}
       />
 
       <LeaveWorkspaceDialog

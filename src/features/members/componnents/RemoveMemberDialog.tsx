@@ -1,45 +1,29 @@
 'use client';
 
 // ua: діалог підтвердження видалення учасника Workspace
-import { useRemoveMember } from '../hooks/useRemoveMember';
-
 import type { WorkspaceMember } from '@/types/member';
 
 interface RemoveMemberDialogProps {
-  workspaceId: string;
   member: WorkspaceMember | null;
+  isPending: boolean;
   onClose: () => void;
+  onConfirm: () => void;
 }
 
 export const RemoveMemberDialog = ({
-  workspaceId,
   member,
+  isPending,
   onClose,
+  onConfirm,
 }: RemoveMemberDialogProps) => {
-  const removeMember = useRemoveMember();
-
   if (!member) return null;
-
-  const handleRemove = () => {
-    removeMember.mutate(
-      {
-        workspaceId,
-        userId: member.userId,
-      },
-      {
-        onSuccess: () => {
-          onClose();
-        },
-      },
-    );
-  };
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !removeMember.isPending) {
+        if (event.target === event.currentTarget && !isPending) {
           onClose();
         }
       }}
@@ -48,7 +32,7 @@ export const RemoveMemberDialog = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="remove-member-title"
-        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900"
+        className="w-full max-w-md rounded-xl  p-6 shadow-xl bg-[#090b10]"
       >
         <h2
           id="remove-member-title"
@@ -73,7 +57,7 @@ export const RemoveMemberDialog = ({
           <button
             type="button"
             onClick={onClose}
-            disabled={removeMember.isPending}
+            disabled={isPending}
             className="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
           >
             Cancel
@@ -81,11 +65,11 @@ export const RemoveMemberDialog = ({
 
           <button
             type="button"
-            onClick={handleRemove}
-            disabled={removeMember.isPending}
+            onClick={onConfirm}
+            disabled={isPending}
             className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {removeMember.isPending ? 'Removing...' : 'Remove member'}
+            {isPending ? 'Removing...' : 'Remove member'}
           </button>
         </div>
       </div>

@@ -3,6 +3,7 @@
 // ua: хук для зміни ролі учасника Workspace (change user role)
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { toast } from 'sonner';
 
 import { memberService } from '@/services/member.service';
 import type { UpdateWorkspaceMemberRolePayload } from '@/types/member';
@@ -25,6 +26,8 @@ export const useUpdateMemberRole = () => {
       queryClient.invalidateQueries({
         queryKey: ['workspace-members', variables.workspaceId],
       });
+
+      toast.success('Member role updated successfully.');
     },
   });
 

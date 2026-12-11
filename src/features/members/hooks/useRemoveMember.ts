@@ -3,6 +3,7 @@
 // ua: хук для видалення учасника з Workspace (remove user from existing workspace)
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { toast } from 'sonner';
 
 import { memberService } from '@/services/member.service';
 import { handleGlobalError } from '@/utils/error-handler';
@@ -27,6 +28,8 @@ export const useRemoveMember = () => {
       queryClient.invalidateQueries({
         queryKey: ['workspaces'],
       });
+
+      toast.success('Member removed successfully.');
     },
   });
 
