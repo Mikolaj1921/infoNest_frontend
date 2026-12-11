@@ -50,6 +50,7 @@ import {
   faEllipsisVertical,
   faPen,
   faTrash,
+  faUsers,
 } from '@fortawesome/free-solid-svg-icons';
 
 type WorkspaceSection = 'documents' | 'kanban' | 'whiteboard';
@@ -400,6 +401,23 @@ const WorkspaceNavigation = ({
               </div>
             );
           })}
+
+          {/* ua: список учасників доступний усім ролям Workspace */}
+          <Link
+            href={`${workspaceHref}/members`}
+            onClick={onSectionClick}
+            aria-current={
+              pathname === `${workspaceHref}/members` ? 'page' : undefined
+            }
+            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs ${
+              pathname === `${workspaceHref}/members`
+                ? 'bg-primary/10 font-medium text-primary'
+                : 'text-muted-foreground hover:bg-accent/20 hover:text-foreground'
+            }`}
+          >
+            <FontAwesomeIcon icon={faUsers} className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Members</span>
+          </Link>
         </div>
       )}
     </div>
