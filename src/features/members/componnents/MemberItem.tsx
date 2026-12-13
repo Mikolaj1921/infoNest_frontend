@@ -28,6 +28,15 @@ const AVAILABLE_ROLES: Exclude<WorkspaceMemberRole, 'Owner'>[] = [
   'Guest',
 ];
 
+// ua: кольори badges залежно від ролі учасника
+const ROLE_BADGE_CLASSES: Record<WorkspaceMemberRole, string> = {
+  Owner: ' text-purple-700  dark:text-purple-300',
+  Admin: ' text-blue-700  dark:text-blue-300',
+  Editor: ' text-green-700  dark:text-green-300',
+  Viewer: ' text-gray-700  dark:text-gray-300',
+  Guest: ' text-orange-700  dark:text-orange-300',
+};
+
 // ua: перевірка можливості керування конкретним учасником
 const canManageMember = (
   currentUserRole: WorkspaceMemberRole,
@@ -42,6 +51,22 @@ const canManageMember = (
   }
 
   return false;
+};
+
+// ua: форматування дати приєднання до Workspace
+const formatJoinedDate = (date: string): string => {
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return 'Unknown date';
+  }
+
+  return new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(parsedDate);
 };
 
 // ua: компонент учасника
@@ -137,6 +162,11 @@ export const MemberItem = ({
           <p className="truncate text-sm text-gray-500 dark:text-gray-400">
             {member.user.email}
           </p>
+
+          {/* ua: дата приєднання учасника до Workspace */}
+          <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+            Joined {formatJoinedDate(member.createdAt)}
+          </p>
         </div>
       </div>
 
@@ -152,7 +182,11 @@ export const MemberItem = ({
               aria-expanded={isRoleMenuOpen}
               className="flex w-full items-center justify-between gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             >
-              <span>{member.role}</span>
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${ROLE_BADGE_CLASSES[member.role]}`}
+              >
+                {member.role}
+              </span>
 
               <FontAwesomeIcon
                 icon={faChevronDown}
@@ -196,7 +230,9 @@ export const MemberItem = ({
             )}
           </div>
         ) : (
-          <span className="rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+          <span
+            className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${ROLE_BADGE_CLASSES[member.role]}`}
+          >
             {member.role}
           </span>
         )}

@@ -1,8 +1,8 @@
 'use client';
 
-// ua: хук для додавання учасника Workspace (add user to existing workspace)
+// ua: хук для додавання учасника Workspace
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { toast } from 'sonner';
 
 import { memberService } from '@/services/member.service';
 import type { AddWorkspaceMemberPayload } from '@/types/member';
@@ -16,7 +16,7 @@ interface AddMemberVariables {
 export const useAddMember = () => {
   const queryClient = useQueryClient();
 
-  const mutation = useMutation({
+  return useMutation({
     mutationFn: ({ workspaceId, payload }: AddMemberVariables) =>
       memberService.addMember(workspaceId, payload),
 
@@ -24,14 +24,12 @@ export const useAddMember = () => {
       queryClient.invalidateQueries({
         queryKey: ['workspace-members', variables.workspaceId],
       });
+
+      toast.success('Member added successfully.');
+    },
+
+    onError: (error) => {
+      handleGlobalError(error);
     },
   });
-
-  useEffect(() => {
-    if (mutation.isError) {
-      handleGlobalError(mutation.error);
-    }
-  }, [mutation.isError, mutation.error]);
-
-  return mutation;
 };
