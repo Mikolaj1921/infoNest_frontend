@@ -20,14 +20,16 @@ export const useAddMember = () => {
     mutationFn: ({ workspaceId, payload }: AddMemberVariables) =>
       memberService.addMember(workspaceId, payload),
 
+    // ua: успішне додавання учасника
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['workspace-members', variables.workspaceId],
       });
 
-      toast.success('Member added successfully.');
+      toast.success(`Invitation sent to ${variables.payload.email}!`);
     },
 
+    // ua: централізована обробка помилок API
     onError: (error) => {
       handleGlobalError(error);
     },
