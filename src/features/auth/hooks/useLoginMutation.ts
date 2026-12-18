@@ -1,5 +1,7 @@
+'use client';
+
 import { useMutation } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 
 // services
@@ -10,11 +12,13 @@ import { useAuthActions } from '@/store/useAuthStore';
 
 // utils & validators
 import { getApiErrorMessage } from '@/utils/api-error';
+import { getSafeAuthRedirect } from '@/utils/auth-redirect';
 import { LoginInput } from '@/validators/auth.schema';
 
 // ua: хук для обробки авторизації користувача
 export const useLoginMutation = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { setAuth } = useAuthActions();
 
   return useMutation({
@@ -27,7 +31,9 @@ export const useLoginMutation = () => {
 
       toast.success(responseData.message || 'Successfully logged in!');
 
-      router.push('/workspaces');
+      const redirectTo = getSafeAuthRedirect(searchParams.get('redirect'));
+
+      router.push(redirectTo);
     },
 
     // ua: обробка помилок авторизації
