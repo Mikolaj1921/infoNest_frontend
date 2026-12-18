@@ -8,29 +8,32 @@ import type {
   WorkspaceInvitationsResponse,
 } from '@/types/invitation';
 
-// ua: сервіс для керування запрошеннями до Workspace
 export const invitationService = {
-  // ua: створення нового запрошення
+  // ua: створення запрошення до Workspace
   async createInvitation(
     workspaceId: string,
     payload: CreateWorkspaceInvitationPayload,
-  ): Promise<CreateWorkspaceInvitationResponse['data']> {
+  ) {
     const { data } = await api.post<CreateWorkspaceInvitationResponse>(
       `/workspaces/${workspaceId}/invitations`,
       payload,
     );
 
-    if (!data.success || !data.data?.invitation || !data.data?.invitationUrl) {
+    const invitation = data.data?.invitation;
+
+    if (!data.success || !invitation || !invitation.invitationUrl) {
       throw new Error('Invalid invitation creation response.');
     }
 
-    return data.data;
+    return {
+      invitation,
+      invitationUrl: invitation.invitationUrl,
+      emailSent: invitation.emailSent,
+    };
   },
 
   // ua: отримання списку запрошень Workspace
-  async getWorkspaceInvitations(
-    workspaceId: string,
-  ): Promise<WorkspaceInvitationsResponse['data']['invitations']> {
+  async getWorkspaceInvitations(workspaceId: string) {
     const { data } = await api.get<WorkspaceInvitationsResponse>(
       `/workspaces/${workspaceId}/invitations`,
     );
@@ -43,10 +46,7 @@ export const invitationService = {
   },
 
   // ua: скасування запрошення
-  async cancelInvitation(
-    workspaceId: string,
-    invitationId: string,
-  ): Promise<WorkspaceInvitationResponse['data']['invitation']> {
+  async cancelInvitation(workspaceId: string, invitationId: string) {
     const { data } = await api.delete<WorkspaceInvitationResponse>(
       `/workspaces/${workspaceId}/invitations/${invitationId}`,
     );
@@ -58,10 +58,8 @@ export const invitationService = {
     return data.data.invitation;
   },
 
-  // ua: отримання публічної інформації про запрошення за токеном
-  async getInvitationByToken(
-    token: string,
-  ): Promise<WorkspaceInvitationResponse['data']['invitation']> {
+  // ua: отримання запрошення за токеном
+  async getInvitationByToken(token: string) {
     const { data } = await api.get<WorkspaceInvitationResponse>(
       `/invitations/${token}`,
     );
@@ -73,10 +71,8 @@ export const invitationService = {
     return data.data.invitation;
   },
 
-  // ua: прийняття запрошення авторизованим користувачем
-  async acceptInvitation(
-    token: string,
-  ): Promise<AcceptWorkspaceInvitationResponse['data']['membership']> {
+  // ua: прийняття запрошення
+  async acceptInvitation(token: string) {
     const { data } = await api.post<AcceptWorkspaceInvitationResponse>(
       `/invitations/${token}/accept`,
     );
@@ -88,10 +84,8 @@ export const invitationService = {
     return data.data.membership;
   },
 
-  // ua: відхилення запрошення авторизованим користувачем
-  async declineInvitation(
-    token: string,
-  ): Promise<WorkspaceInvitationResponse['data']['invitation']> {
+  // ua: відхилення запрошення
+  async declineInvitation(token: string) {
     const { data } = await api.post<WorkspaceInvitationResponse>(
       `/invitations/${token}/decline`,
     );

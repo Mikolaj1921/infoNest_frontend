@@ -12,7 +12,7 @@ import { useUpdateMemberRole } from '../hooks/useUpdateMemberRole';
 import { useRemoveMember } from '../hooks/useRemoveMember';
 
 import { MemberItem } from './MemberItem';
-import { AddMemberForm } from './AddMemberForm';
+import WorkspaceInvitationsPanel from '../../workspaces/components/WorkspaceInvitationsPanel';
 import { RemoveMemberDialog } from './RemoveMemberDialog';
 import { LeaveWorkspaceDialog } from './LeaveWorkspaceDialog';
 
@@ -52,11 +52,17 @@ export const MembersList = ({
     [members, currentUser?.id],
   );
 
+  // ua: перевірка прав на управління учасниками
+  const canManageMembers =
+    currentUserRole === 'Owner' || currentUserRole === 'Admin';
+
   // ua: зміна ролі учасника
   const handleUpdateRole = (
     userId: string,
     role: Exclude<WorkspaceMemberRole, 'Owner'>,
   ) => {
+    if (!canManageMembers) return;
+
     updateMemberRole.mutate({
       workspaceId,
       userId,
@@ -66,12 +72,14 @@ export const MembersList = ({
 
   // ua: вибір учасника для видалення
   const handleRemoveMember = (member: WorkspaceMember) => {
+    if (!canManageMembers) return;
+
     setSelectedMember(member);
   };
 
   // ua: підтвердження видалення учасника
   const handleConfirmRemove = () => {
-    if (!selectedMember || removeMember.isPending) return;
+    if (!canManageMembers || !selectedMember || removeMember.isPending) return;
 
     removeMember.mutate(
       {
@@ -164,12 +172,15 @@ export const MembersList = ({
         )}
       </div>
 
-      <AddMemberForm
-        workspaceId={workspaceId}
-        currentUserRole={currentUserRole}
-      />
+      {/* ua: панель створення та управління запрошеннями доступна Owner/Admin */}
+      {canManageMembers && (
+        <WorkspaceInvitationsPanel
+          workspaceId={workspaceId}
+          currentUserRole={currentUserRole}
+        />
+      )}
 
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 mt-8 flex items-center justify-between">
         <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
           Members
         </h3>

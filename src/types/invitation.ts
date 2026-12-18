@@ -46,9 +46,10 @@ export interface CreateWorkspaceInvitationResponse {
   success: boolean;
   message?: string;
   data: {
-    invitation: WorkspaceInvitation;
-    invitationUrl: string;
-    emailSent: boolean;
+    invitation: WorkspaceInvitation & {
+      invitationUrl: string;
+      emailSent: boolean;
+    };
   };
 }
 

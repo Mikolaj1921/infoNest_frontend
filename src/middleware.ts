@@ -1,35 +1,52 @@
-// ua: import хуків та сервісів
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+// ua: перевірка безпечного URL для перенаправлення
+const getSafeRedirect = (redirectTo: string | null): string => {
+  if (
+    !redirectTo ||
+    !redirectTo.startsWith('/') ||
+    redirectTo.startsWith('//') ||
+    redirectTo.includes('\\')
+  ) {
+    return '/workspaces';
+  }
+
+  return redirectTo;
+};
+
 // ua: Middleware для захисту priv-routes та перенаправлення auth-users з auth pages
 export function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl; // ua: поточний шлях
+  const { pathname, searchParams } = request.nextUrl;
 
-  const token = request.cookies.get('accessToken')?.value; // token from cookies (subt 2)
+  const token = request.cookies.get('accessToken')?.value;
 
-  //ua: визначення типів маршрутів
+  // ua: визначення типів маршрутів
   const isAuthPage = pathname === '/login' || pathname === '/register';
   const isPrivatePage =
     pathname.startsWith('/workspaces') || pathname.startsWith('/profile');
 
-  // ua: сценаріЇ
+  // ua: захист приватних маршрутів
   if (isPrivatePage && !token) {
     const loginUrl = new URL('/login', request.url);
-    // save the current path
-    loginUrl.searchParams.set('from', pathname);
+
+    // ua: збереження поточного шляху для повернення після авторизації
+    loginUrl.searchParams.set('redirect', pathname);
+
     return NextResponse.redirect(loginUrl);
   }
 
+  // ua: якщо користувач уже авторизований, враховуємо redirect
   if (isAuthPage && token) {
-    return NextResponse.redirect(new URL('/workspaces', request.url));
+    const redirectTo = getSafeRedirect(searchParams.get('redirect'));
+
+    return NextResponse.redirect(new URL(redirectTo, request.url));
   }
 
-  // skip middleware for other routes
   return NextResponse.next();
 }
 
-// ua: matcher - шляхи на які буде діяти middleware (subt 3)
+// ua: matcher - шляхи, на які буде діяти middleware
 export const config = {
   matcher: ['/login', '/register', '/workspaces/:path*', '/profile/:path*'],
 };
