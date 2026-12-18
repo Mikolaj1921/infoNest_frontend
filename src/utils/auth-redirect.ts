@@ -1,4 +1,4 @@
-// ua: перевірка внутрішнього URL для перенаправлення після авторизації
+// ua: перевірка безпечного URL для перенаправлення після авторизації
 export const getSafeAuthRedirect = (redirectTo: string | null): string => {
   if (
     !redirectTo ||

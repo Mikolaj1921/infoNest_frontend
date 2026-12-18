@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 
 // features - hooks
 import { useRegisterForm } from '@/features/auth/hooks/useRegisterForm';
@@ -13,6 +14,14 @@ import { AuthLegalNotice } from '@/features/auth/components/AuthLegalNotice';
 
 // ua: компонент форми реєстрації користувача
 export const RegisterForm = () => {
+  // ua: отримання параметра повернення після реєстрації
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get('redirect');
+
+  const loginUrl = redirectTo
+    ? `/login?redirect=${encodeURIComponent(redirectTo)}`
+    : '/login';
+
   // ua: ініціалізація форми та валідації
   const {
     register,
@@ -88,7 +97,7 @@ export const RegisterForm = () => {
           <div className="text-center text-sm text-muted-foreground">
             Already have an account?{' '}
             <Link
-              href="/login"
+              href={loginUrl}
               className="font-medium text-primary hover:underline underline-offset-4"
             >
               Sign in
