@@ -1,12 +1,11 @@
-// member service
+// ua: сервіс для управління учасниками Workspace
 
 import api from '@/lib/axios';
 
 // ua: типи учасників
-import {
+import type {
   WorkspaceMember,
   WorkspaceMembersResponse,
-  AddWorkspaceMemberPayload,
   UpdateWorkspaceMemberRolePayload,
 } from '@/types/member';
 
@@ -33,14 +32,6 @@ export const memberService = {
     throw new Error(
       'Invalid response structure from server during members retrieval',
     );
-  },
-
-  // ua: додавання нового учасника до Workspace
-  addMember: async (
-    workspaceId: string,
-    dto: AddWorkspaceMemberPayload,
-  ): Promise<void> => {
-    await api.post(`/workspaces/${workspaceId}/members`, dto);
   },
 
   // ua: зміна ролі учасника

@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { invitationService } from '@/services/invitation.service';
@@ -13,11 +13,16 @@ interface DeclineInvitationVariables {
 }
 
 export const useDeclineInvitation = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({ token }: DeclineInvitationVariables) =>
       invitationService.declineInvitation(token),
 
-    onSuccess: () => {
+    onSuccess: (invitation, variables) => {
+      // ua: синхронізуємо кеш запрошення після його відхилення
+      queryClient.setQueryData(['invitation', variables.token], invitation);
+
       toast.success('Invitation declined.');
     },
 
