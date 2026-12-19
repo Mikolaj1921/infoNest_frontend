@@ -1,12 +1,14 @@
 'use client';
 
 // ua: компонент для відображення окремого учасника Workspace (member)
+
 import { useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faChevronDown } from '@fortawesome/free-solid-svg-icons';
 
 import type { WorkspaceMember, WorkspaceMemberRole } from '@/types/member';
 
+// ua: властивості компонента
 interface MemberItemProps {
   member: WorkspaceMember;
   currentUserId: string;
@@ -30,11 +32,11 @@ const AVAILABLE_ROLES: Exclude<WorkspaceMemberRole, 'Owner'>[] = [
 
 // ua: кольори badges залежно від ролі учасника
 const ROLE_BADGE_CLASSES: Record<WorkspaceMemberRole, string> = {
-  Owner: ' text-purple-700  dark:text-purple-300',
-  Admin: ' text-blue-700  dark:text-blue-300',
-  Editor: ' text-green-700  dark:text-green-300',
-  Viewer: ' text-gray-700  dark:text-gray-300',
-  Guest: ' text-orange-700  dark:text-orange-300',
+  Owner: 'text-purple-700 dark:text-purple-300',
+  Admin: 'text-blue-700 dark:text-blue-300',
+  Editor: 'text-green-700 dark:text-green-300',
+  Viewer: 'text-gray-700 dark:text-gray-300',
+  Guest: 'text-orange-700 dark:text-orange-300',
 };
 
 // ua: перевірка можливості керування конкретним учасником
@@ -82,19 +84,24 @@ export const MemberItem = ({
   const [isRoleMenuOpen, setIsRoleMenuOpen] = useState(false);
   const roleMenuRef = useRef<HTMLDivElement>(null);
 
+  // ua: перевірка чи є учасник поточним користувачем
   const isCurrentUser = member.userId === currentUserId;
+
+  // ua: перевірка прав поточного користувача на керування учасником
   const canManage = canManageMember(currentUserRole, member);
 
-  // ua: Admin не може підвищувати наявного учасника до Admin
+  // ua: доступні ролі з урахуванням прав Admin
   const availableRoles = AVAILABLE_ROLES.filter(
     (role) => !(currentUserRole === 'Admin' && role === 'Admin'),
   );
 
+  // ua: перевірка можливості зміни ролі
   const canChangeRole =
     canManage &&
     !isCurrentUser &&
     (currentUserRole === 'Owner' || currentUserRole === 'Admin');
 
+  // ua: перевірка можливості видалення учасника
   const canRemove =
     canManage &&
     !isCurrentUser &&
@@ -130,12 +137,31 @@ export const MemberItem = ({
 
   // ua: зміна ролі учасника
   const handleRoleChange = (role: Exclude<WorkspaceMemberRole, 'Owner'>) => {
-    if (role === member.role || !availableRoles.includes(role)) {
+    if (
+      !canChangeRole ||
+      role === member.role ||
+      !availableRoles.includes(role) ||
+      (currentUserRole === 'Admin' && role === 'Admin')
+    ) {
       return;
     }
 
     onUpdateRole(member.userId, role);
     setIsRoleMenuOpen(false);
+  };
+
+  // ua: відкриття меню зміни ролі
+  const handleToggleRoleMenu = () => {
+    if (!canChangeRole || isUpdatingRole || isRemoving) return;
+
+    setIsRoleMenuOpen((prev) => !prev);
+  };
+
+  // ua: запит на видалення учасника
+  const handleRemove = () => {
+    if (!canRemove || isRemoving || isUpdatingRole) return;
+
+    onRemove(member);
   };
 
   return (
@@ -171,11 +197,12 @@ export const MemberItem = ({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        {/* ua: меню зміни ролі доступне лише Owner/Admin з відповідними правами */}
         {canChangeRole ? (
           <div ref={roleMenuRef} className="relative w-36">
             <button
               type="button"
-              onClick={() => setIsRoleMenuOpen((prev) => !prev)}
+              onClick={handleToggleRoleMenu}
               disabled={isUpdatingRole || isRemoving}
               aria-label={`Role of ${member.user.name}`}
               aria-haspopup="listbox"
@@ -230,6 +257,7 @@ export const MemberItem = ({
             )}
           </div>
         ) : (
+          /* ua: для користувачів без прав керування показується лише роль */
           <span
             className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${ROLE_BADGE_CLASSES[member.role]}`}
           >
@@ -237,10 +265,11 @@ export const MemberItem = ({
           </span>
         )}
 
+        {/* ua: кнопка видалення доступна лише для дозволених учасників */}
         {canRemove && (
           <button
             type="button"
-            onClick={() => onRemove(member)}
+            onClick={handleRemove}
             disabled={isRemoving || isUpdatingRole}
             aria-label={`Remove ${member.user.name}`}
             className="rounded-md px-3 py-2 text-sm text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-red-900/20"

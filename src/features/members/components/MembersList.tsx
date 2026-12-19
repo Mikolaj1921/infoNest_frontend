@@ -1,8 +1,10 @@
 'use client';
 
 // ua: компонент для відображення та управління учасниками Workspace
+
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 
 import { useAuthUser } from '@/store/useAuthStore';
 import type { WorkspaceMember, WorkspaceMemberRole } from '@/types/member';
@@ -16,11 +18,34 @@ import WorkspaceInvitationsPanel from '../../workspaces/components/WorkspaceInvi
 import { RemoveMemberDialog } from './RemoveMemberDialog';
 import { LeaveWorkspaceDialog } from './LeaveWorkspaceDialog';
 
+// ua: властивості компонента
 interface MembersListProps {
   workspaceId: string;
   workspaceName: string;
 }
 
+// ua: перевірка можливості керування конкретним учасником
+const canManageMember = (
+  currentUserRole: WorkspaceMemberRole,
+  currentUserId: string,
+  member: WorkspaceMember,
+): boolean => {
+  if (member.userId === currentUserId || member.role === 'Owner') {
+    return false;
+  }
+
+  if (currentUserRole === 'Owner') {
+    return true;
+  }
+
+  if (currentUserRole === 'Admin') {
+    return ['Editor', 'Viewer', 'Guest'].includes(member.role);
+  }
+
+  return false;
+};
+
+// ua: компонент списку учасників Workspace
 export const MembersList = ({
   workspaceId,
   workspaceName,
@@ -28,10 +53,12 @@ export const MembersList = ({
   const router = useRouter();
   const currentUser = useAuthUser();
 
+  // ua: учасник, вибраний для видалення
   const [selectedMember, setSelectedMember] = useState<WorkspaceMember | null>(
     null,
   );
 
+  // ua: стан діалогу виходу з Workspace
   const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
 
   // ua: отримання учасників Workspace
@@ -56,12 +83,38 @@ export const MembersList = ({
   const canManageMembers =
     currentUserRole === 'Owner' || currentUserRole === 'Admin';
 
+  // ua: перевірка прав на управління конкретним учасником
+  const checkMemberPermission = (userId: string): boolean => {
+    if (!currentUser || !currentUserRole) {
+      toast.error('Unable to verify your workspace permissions.');
+      return false;
+    }
+
+    const targetMember = members.find((member) => member.userId === userId);
+
+    if (
+      !targetMember ||
+      !canManageMember(currentUserRole, currentUser.id, targetMember)
+    ) {
+      toast.error('You do not have permission to manage this member.');
+      return false;
+    }
+
+    return true;
+  };
+
   // ua: зміна ролі учасника
   const handleUpdateRole = (
     userId: string,
     role: Exclude<WorkspaceMemberRole, 'Owner'>,
   ) => {
-    if (!canManageMembers) return;
+    if (!checkMemberPermission(userId)) return;
+
+    // ua: Admin не може призначати роль Admin
+    if (currentUserRole === 'Admin' && role === 'Admin') {
+      toast.error('Admins cannot assign the Admin role.');
+      return;
+    }
 
     updateMemberRole.mutate({
       workspaceId,
@@ -72,14 +125,20 @@ export const MembersList = ({
 
   // ua: вибір учасника для видалення
   const handleRemoveMember = (member: WorkspaceMember) => {
-    if (!canManageMembers) return;
+    if (!checkMemberPermission(member.userId)) return;
 
     setSelectedMember(member);
   };
 
   // ua: підтвердження видалення учасника
   const handleConfirmRemove = () => {
-    if (!canManageMembers || !selectedMember || removeMember.isPending) return;
+    if (
+      !selectedMember ||
+      removeMember.isPending ||
+      !checkMemberPermission(selectedMember.userId)
+    ) {
+      return;
+    }
 
     removeMember.mutate(
       {
@@ -157,10 +216,13 @@ export const MembersList = ({
           </h2>
 
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Manage members and their permissions.
+            {canManageMembers
+              ? 'Manage members and their permissions.'
+              : 'View workspace members and their roles.'}
           </p>
         </div>
 
+        {/* ua: Owner не може залишити Workspace */}
         {currentUserRole !== 'Owner' && (
           <button
             type="button"
@@ -180,6 +242,7 @@ export const MembersList = ({
         />
       )}
 
+      {/* ua: заголовок та кількість учасників */}
       <div className="mb-3 mt-8 flex items-center justify-between">
         <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
           Members
@@ -190,6 +253,7 @@ export const MembersList = ({
         </span>
       </div>
 
+      {/* ua: список учасників Workspace */}
       {members.length === 0 ? (
         <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">
           No workspace members found.
@@ -217,6 +281,7 @@ export const MembersList = ({
         </div>
       )}
 
+      {/* ua: діалог підтвердження видалення учасника */}
       <RemoveMemberDialog
         member={selectedMember}
         isPending={removeMember.isPending}
@@ -224,6 +289,7 @@ export const MembersList = ({
         onConfirm={handleConfirmRemove}
       />
 
+      {/* ua: діалог виходу з Workspace */}
       <LeaveWorkspaceDialog
         workspaceId={workspaceId}
         workspaceName={workspaceName}
