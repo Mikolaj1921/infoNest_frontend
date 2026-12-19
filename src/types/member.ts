@@ -34,12 +34,6 @@ export interface WorkspaceMembersResponse {
   };
 }
 
-// ua: дані для додавання учасника
-export interface AddWorkspaceMemberPayload {
-  email: string;
-  role: Exclude<WorkspaceMemberRole, 'Owner'>;
-}
-
 // ua: дані для зміни ролі учасника
 export interface UpdateWorkspaceMemberRolePayload {
   role: Exclude<WorkspaceMemberRole, 'Owner'>;

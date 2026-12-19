@@ -5,7 +5,7 @@
 import { useParams } from 'next/navigation';
 
 import { useWorkspaces } from '@/features/workspaces/hooks/useWorkspaces';
-import { MembersList } from '@/features/members/componnents/MembersList';
+import { MembersList } from '@/features/members/components/MembersList';
 
 export default function MembersPage() {
   const params = useParams<{ id: string }>();
