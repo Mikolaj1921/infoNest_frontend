@@ -6,7 +6,7 @@ import axios, {
 // auth store - для можливості виклику clearAuth при 401 - bez react хуків
 import { useAuthStore } from '@/store/useAuthStore';
 
-// ua: Типізуємо чергу: resolve  приймає результат повторного запиту api()
+// ua: Типізуємо чергу: resolve приймає результат повторного запиту api()
 interface FailedRequest {
   resolve: (value: unknown) => void;
   reject: (err: AxiosError) => void;
@@ -103,13 +103,19 @@ api.interceptors.response.use(
       }
     }
 
-    // ua: якщо 401 прийшов від запиту, який не підлягає рефрешу, або якщо сталася якась інша помилка
+    // ua: якщо 404 прийшов від запиту, який не підлягає рефрешу, передаємо помилку далі
     if (
       error.response?.status === 404 &&
       (originalRequest.url?.includes('/structure') ||
         originalRequest.url?.includes('/files'))
     ) {
-      return Promise.reject(error); // відхиляється проміс далі, щоб catch в сервісі зловив
+      return Promise.reject(error);
+    }
+
+    // ua: очікувані конфлікти бізнес-логіки (409) не записуємо в консоль
+    // ua: помилка продовжує передаватися далі для обробки через Toast
+    if (error.response?.status === 409) {
+      return Promise.reject(error);
     }
 
     // this will catch all errors from API calls and log them

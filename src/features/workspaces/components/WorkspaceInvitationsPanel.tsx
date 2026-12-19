@@ -1,7 +1,7 @@
 'use client';
 
-// ua: керування запрошеннями до Workspace
-// creation, cancellation, and display of pending invitations
+// ua: компонент для керування запрошеннями до Workspace
+// creation, cancellation, and display of workspace invitations
 
 import { useMemo, useState, type FormEvent } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -53,16 +53,24 @@ export default function WorkspaceInvitationsPanel({
     data: invitations = [],
     isLoading,
     isError,
+    refetch,
+    isRefetching,
   } = useWorkspaceInvitations(workspaceId);
 
   const createInvitation = useCreateInvitation();
   const cancelInvitation = useCancelInvitation();
 
-  // ua: відображаємо лише запрошення, які очікують відповіді
-  const pendingInvitations = useMemo(
-    () => invitations.filter((invitation) => invitation.status === 'PENDING'),
-    [invitations],
-  );
+  // ua: розділяємо активні та прострочені запрошення
+  const { pendingInvitations, expiredInvitations } = useMemo(() => {
+    return {
+      pendingInvitations: invitations.filter(
+        (invitation) => invitation.status === 'PENDING',
+      ),
+      expiredInvitations: invitations.filter(
+        (invitation) => invitation.status === 'EXPIRED',
+      ),
+    };
+  }, [invitations]);
 
   if (!canManageInvitations) {
     return null;
@@ -78,6 +86,9 @@ export default function WorkspaceInvitationsPanel({
       toast.error('Please enter an email address.');
       return;
     }
+
+    // ua: очищуємо попереднє посилання перед новим запитом
+    setInvitationUrl('');
 
     createInvitation.mutate(
       {
@@ -122,12 +133,19 @@ export default function WorkspaceInvitationsPanel({
   };
 
   // ua: форматування дати завершення терміну дії
-  const formatExpirationDate = (date: string) =>
-    new Intl.DateTimeFormat('en', {
+  const formatExpirationDate = (date: string) => {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return 'Unknown date';
+    }
+
+    return new Intl.DateTimeFormat('en', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
-    }).format(new Date(date));
+    }).format(parsedDate);
+  };
 
   return (
     <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
@@ -169,7 +187,8 @@ export default function WorkspaceInvitationsPanel({
               onChange={(event) => setEmail(event.target.value)}
               placeholder="name@example.com"
               required
-              className="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-10 pr-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:ring-blue-900"
+              disabled={createInvitation.isPending}
+              className="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-10 pr-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:ring-blue-900"
             />
           </div>
         </div>
@@ -190,7 +209,8 @@ export default function WorkspaceInvitationsPanel({
                 event.target.value as CreateWorkspaceInvitationPayload['role'],
               )
             }
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:ring-blue-900"
+            disabled={createInvitation.isPending}
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:ring-blue-900"
           >
             {invitationRoles.map((invitationRole) => (
               <option key={invitationRole} value={invitationRole}>
@@ -265,9 +285,20 @@ export default function WorkspaceInvitationsPanel({
         )}
 
         {isError && (
-          <p className="py-4 text-center text-sm text-red-500">
-            Unable to load workspace invitations.
-          </p>
+          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-5 text-center dark:border-red-900 dark:bg-red-950/20">
+            <p className="text-sm text-red-600 dark:text-red-400">
+              Unable to load workspace invitations.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => refetch()}
+              disabled={isRefetching}
+              className="mt-3 rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/40"
+            >
+              {isRefetching ? 'Retrying...' : 'Try again'}
+            </button>
+          </div>
         )}
 
         {!isLoading && !isError && pendingInvitations.length === 0 && (
@@ -284,35 +315,76 @@ export default function WorkspaceInvitationsPanel({
 
         {!isLoading && !isError && pendingInvitations.length > 0 && (
           <div className="divide-y divide-gray-100 dark:divide-gray-700">
-            {pendingInvitations.map((invitation) => (
-              <div
-                key={invitation.id}
-                className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <p className="break-all text-sm font-medium text-gray-900 dark:text-white">
+            {pendingInvitations.map((invitation) => {
+              const isCancelling =
+                cancelInvitation.isPending &&
+                cancelInvitation.variables?.invitationId === invitation.id;
+
+              return (
+                <div
+                  key={invitation.id}
+                  className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="break-all text-sm font-medium text-gray-900 dark:text-white">
+                      {invitation.email}
+                    </p>
+
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                      <span>Role: {invitation.role}</span>
+                      <span>
+                        Expires: {formatExpirationDate(invitation.expiresAt)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleCancelInvitation(invitation.id)}
+                    disabled={isCancelling}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/40 sm:self-center"
+                  >
+                    <FontAwesomeIcon icon={faTimes} />
+                    {isCancelling ? 'Cancelling...' : 'Cancel'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* ua: окремий список прострочених запрошень */}
+        {!isLoading && !isError && expiredInvitations.length > 0 && (
+          <div className="mt-6 border-t border-gray-200 pt-5 dark:border-gray-700">
+            <div className="mb-3 flex items-center justify-between">
+              <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                Expired invitations
+              </h4>
+
+              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                {expiredInvitations.length}
+              </span>
+            </div>
+
+            <div className="divide-y divide-gray-100 dark:divide-gray-700">
+              {expiredInvitations.map((invitation) => (
+                <div key={invitation.id} className="py-3">
+                  <p className="break-all text-sm font-medium text-gray-500 dark:text-gray-400">
                     {invitation.email}
                   </p>
 
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
                     <span>Role: {invitation.role}</span>
                     <span>
-                      Expires: {formatExpirationDate(invitation.expiresAt)}
+                      Expired: {formatExpirationDate(invitation.expiresAt)}
+                    </span>
+                    <span className="font-medium text-amber-600 dark:text-amber-400">
+                      Expired
                     </span>
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleCancelInvitation(invitation.id)}
-                  disabled={cancelInvitation.isPending}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/40 sm:self-center"
-                >
-                  <FontAwesomeIcon icon={faTimes} />
-                  Cancel
-                </button>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
       </div>

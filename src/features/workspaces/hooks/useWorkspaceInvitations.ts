@@ -1,5 +1,7 @@
 'use client';
 
+// ua: хук для отримання запрошень Workspace
+
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
