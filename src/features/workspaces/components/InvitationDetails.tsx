@@ -134,9 +134,47 @@ export default function InvitationDetails({ token }: InvitationDetailsProps) {
     );
   }
 
-  // ua: перевірка відповідності email поточного користувача запрошенню
-  const isEmailMatch =
-    user?.email?.trim().toLowerCase() === invitation.email.trim().toLowerCase();
+  // ua: захист від некоректної відповіді API без email запрошення
+  const invitationEmail =
+    typeof invitation.email === 'string'
+      ? invitation.email.trim().toLowerCase()
+      : '';
+
+  if (!invitationEmail) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 dark:bg-gray-950">
+        <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm dark:border-gray-700 dark:bg-gray-800">
+          <div className="mb-4 text-4xl text-red-500">
+            <FontAwesomeIcon icon={faEnvelope} />
+          </div>
+
+          <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
+            Invitation unavailable
+          </h1>
+
+          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+            The invitation data is incomplete. Please contact the person who
+            invited you.
+          </p>
+
+          <Link
+            href="/workspaces"
+            className="mt-6 inline-flex rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+          >
+            Go to workspaces
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  // ua: безпечна перевірка відповідності email поточного користувача запрошенню
+  const userEmail =
+    typeof user?.email === 'string' ? user.email.trim().toLowerCase() : '';
+
+  const isEmailMatch = Boolean(
+    userEmail && invitationEmail && userEmail === invitationEmail,
+  );
 
   // ua: визначення актуального статусу запрошення
   const currentStatus = isDeclined ? 'DECLINED' : invitation.status;
@@ -155,17 +193,14 @@ export default function InvitationDetails({ token }: InvitationDetailsProps) {
     if (
       !isPending ||
       !isEmailMatch ||
-      !invitation.workspaceId ||
       acceptInvitation.isPending ||
       declineInvitation.isPending
     ) {
       return;
     }
 
-    acceptInvitation.mutate({
-      token,
-      workspaceId: invitation.workspaceId,
-    });
+    // ua: workspaceId отримується з membership у відповіді API після прийняття
+    acceptInvitation.mutate({ token });
   };
 
   // ua: обробка відхилення запрошення
@@ -233,7 +268,7 @@ export default function InvitationDetails({ token }: InvitationDetailsProps) {
               Invited email
             </p>
             <p className="mt-1 break-all text-sm text-gray-900 dark:text-white">
-              {invitation.email}
+              {invitationEmail}
             </p>
           </div>
 
@@ -313,9 +348,9 @@ export default function InvitationDetails({ token }: InvitationDetailsProps) {
 
               <p className="mt-2 text-sm text-amber-800 dark:text-amber-300">
                 This invitation was sent to{' '}
-                <strong className="break-all">{invitation.email}</strong>.
-                Please switch to the account associated with this email address
-                to accept the invitation.
+                <strong className="break-all">{invitationEmail}</strong>. Please
+                switch to the account associated with this email address to
+                accept the invitation.
               </p>
             </div>
 

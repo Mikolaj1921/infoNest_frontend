@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 
 import { invitationService } from '@/services/invitation.service';
 import { getApiErrorMessage } from '@/utils/api-error';
+import type { WorkspaceInvitation } from '@/types/invitation';
 
 interface DeclineInvitationVariables {
   token: string;
@@ -19,9 +20,15 @@ export const useDeclineInvitation = () => {
     mutationFn: ({ token }: DeclineInvitationVariables) =>
       invitationService.declineInvitation(token),
 
-    onSuccess: (invitation, variables) => {
-      // ua: синхронізуємо кеш запрошення після його відхилення
-      queryClient.setQueryData(['invitation', variables.token], invitation);
+    onSuccess: (_invitation, variables) => {
+      // ua: оновлюємо лише статус, зберігаючи решту даних запрошення
+      queryClient.setQueryData<WorkspaceInvitation>(
+        ['invitation', variables.token],
+        (currentInvitation) =>
+          currentInvitation
+            ? { ...currentInvitation, status: 'DECLINED' }
+            : currentInvitation,
+      );
 
       toast.success('Invitation declined.');
     },

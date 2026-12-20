@@ -16,15 +16,15 @@ export interface InvitationWorkspace {
 
 // ua: інформація про користувача, який надіслав запрошення
 export interface InvitationSender {
-  id: string;
+  id?: string;
   name: string;
-  email: string;
+  email?: string;
 }
 
 // ua: запрошення до Workspace
 export interface WorkspaceInvitation {
   id: string;
-  workspaceId: string;
+  workspaceId?: string;
   email: string;
   role: Exclude<WorkspaceMemberRole, 'Owner'>;
   status: WorkspaceInvitationStatus;

@@ -11,7 +11,6 @@ import { getApiErrorMessage } from '@/utils/api-error';
 
 interface AcceptInvitationVariables {
   token: string;
-  workspaceId: string;
 }
 
 export const useAcceptInvitation = () => {
