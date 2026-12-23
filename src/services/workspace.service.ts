@@ -14,17 +14,15 @@ import {
 
 // ua: Сервіс для роботи з воркспейсами
 export const workspaceService = {
-  // ua: Отримання списку воркспейсів для поточного користувача
+  // ua: list воркспейсів для поточного користувача
   getAllWorkspaces: async (): Promise<Workspace[]> => {
-    // ua: запит до /workspaces
+    // ua: Запит до /workspaces
     const { data } = await api.get<WorkspacesResponse>('/workspaces');
 
-    // ua: рантайм перевірка структури відповіді
     if (isValidWorkspacesResponse(data)) {
       return data.data.workspaces;
     }
 
-    // ua: якщо структура відповіді не відповідає очікуваній
     throw new Error(
       'Invalid response structure from server during workspace retrieval',
     );
