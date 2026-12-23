@@ -418,6 +418,23 @@ const WorkspaceNavigation = ({
             <FontAwesomeIcon icon={faUsers} className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">Members</span>
           </Link>
+
+          {/* ua: перехід до налаштувань поточного воркспейсу */}
+          <Link
+            href={`${workspaceHref}/settings`}
+            onClick={onSectionClick}
+            aria-current={
+              pathname === `${workspaceHref}/settings` ? 'page' : undefined
+            }
+            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs ${
+              pathname === `${workspaceHref}/settings`
+                ? 'bg-primary/10 font-medium text-primary'
+                : 'text-muted-foreground hover:bg-accent/20 hover:text-foreground'
+            }`}
+          >
+            <FontAwesomeIcon icon={faGear} className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Workspace Settings</span>
+          </Link>
         </div>
       )}
     </div>
@@ -819,19 +836,6 @@ export const Sidebar = () => {
 
         {/* User & Settings Footer */}
         <div className="space-y-2 border-t border-border bg-background/20 p-4">
-          <Link
-            href="/profile"
-            onClick={closeMenu}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium  ${
-              isActive('/profile')
-                ? 'bg-primary/10 text-primary'
-                : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-            }`}
-          >
-            <FontAwesomeIcon icon={faGear} className="h-4 w-4" />
-            <span>Settings</span>
-          </Link>
-
           <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-background/40 px-2 py-2 shadow-inner">
             <div className="flex h-8 w-8 shrink-0 select-none items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-xs font-bold text-primary shadow-sm">
               {getInitials(user?.name)}

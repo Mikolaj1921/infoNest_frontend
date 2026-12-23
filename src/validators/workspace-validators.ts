@@ -1,11 +1,12 @@
 // ua: utils для валідації даних Workspace
 
-import {
+import { WorkspaceVisibility } from '@/types/workspace';
+
+import type {
   SingleWorkspaceResponse,
   Workspace,
   WorkspacePagination,
   WorkspacesResponse,
-  WorkspaceVisibility,
 } from '@/types/workspace';
 
 // ua: перевірка, чи значення є об'єктом
