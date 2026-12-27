@@ -15,7 +15,6 @@ import Breadcrumbs from './Breadcrumbs';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faSearch,
-  faBell,
   faUserPlus,
   faChevronDown,
   faUser,
@@ -24,6 +23,8 @@ import {
 
 import CommandPalette from '@/features/search/components/CommandPalette';
 import { useSearchShortcut } from '@/features/search/hooks/useSearchShortcut';
+import { NotificationBell } from '@/features/notifications/components/NotificationBell';
+
 import type {
   SearchWorkspace,
   SearchDocument,
@@ -162,28 +163,27 @@ export const DashboardHeader = () => {
 
   return (
     <>
-      <header className="flex h-14 items-center justify-between border-b border-border bg-background/50 px-6 backdrop-blur-md relative z-30">
+      <header className="relative z-30 flex h-14 items-center justify-between border-b border-border bg-background/50 px-6 backdrop-blur-md">
         <Breadcrumbs />
+
         <div className="flex items-center gap-4">
           <button
             type="button"
             onClick={() => setIsSearchOpen(true)}
             aria-label="Open global search"
-            className="hidden sm:flex items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent transition-colors cursor-pointer"
+            className="hidden cursor-pointer items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent sm:flex"
           >
             <FontAwesomeIcon icon={faSearch} />
             <span>Search...</span>
-            <kbd className="ml-2 rounded bg-background px-1.5 py-0.5 text-[10px] border border-border">
+            <kbd className="ml-2 rounded border border-border bg-background px-1.5 py-0.5 text-[10px]">
               Ctrl K
             </kbd>
           </button>
 
-          <div className="relative cursor-pointer text-muted-foreground hover:text-foreground transition-colors">
-            <FontAwesomeIcon icon={faBell} />
-            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-primary border-2 border-background"></span>
-          </div>
+          {/* ua: Центр сповіщень із лічильником непрочитаних повідомлень */}
+          <NotificationBell />
 
-          <button className="hidden md:flex rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:opacity-90 transition-all cursor-pointer">
+          <button className="hidden cursor-pointer rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground transition-all hover:opacity-90 md:flex">
             <FontAwesomeIcon icon={faUserPlus} className="mr-2" />
             Invite
           </button>
@@ -193,9 +193,9 @@ export const DashboardHeader = () => {
             <button
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
               disabled={isLoggingOut}
-              className="flex items-center gap-1.5 p-1 rounded-lg hover:bg-accent/10 transition-colors cursor-pointer text-left select-none disabled:opacity-50"
+              className="flex cursor-pointer select-none items-center gap-1.5 rounded-lg p-1 text-left transition-colors hover:bg-accent/10 disabled:opacity-50"
             >
-              <div className="h-7 w-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-[10px] font-bold text-primary shadow-sm shrink-0">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-[10px] font-bold text-primary shadow-sm">
                 {getInitials(user?.name)}
               </div>
               <FontAwesomeIcon
@@ -212,12 +212,12 @@ export const DashboardHeader = () => {
                   className="fixed inset-0 z-40 cursor-default"
                 />
 
-                <div className="absolute right-0 mt-2 w-48 rounded-xl border border-border bg-card p-1.5 shadow-2xl shadow-black/80 z-50 animate-in fade-in slide-in-from-top-2 duration-150 text-left">
-                  <div className="px-2.5 py-2 border-b border-border/50 mb-1">
-                    <p className="text-xs font-semibold text-foreground truncate">
+                <div className="absolute right-0 z-50 mt-2 w-48 animate-in fade-in slide-in-from-top-2 rounded-xl border border-border bg-card p-1.5 text-left shadow-2xl shadow-black/80 duration-150">
+                  <div className="mb-1 border-b border-border/50 px-2.5 py-2">
+                    <p className="truncate text-xs font-semibold text-foreground">
                       {user?.name || 'User'}
                     </p>
-                    <p className="text-[10px] text-muted-foreground truncate">
+                    <p className="truncate text-[10px] text-muted-foreground">
                       {user?.email || 'email@example.com'}
                     </p>
                   </div>
@@ -227,9 +227,9 @@ export const DashboardHeader = () => {
                       setIsDropdownOpen(false);
                       router.push('/profile');
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
-                    <FontAwesomeIcon icon={faUser} className="w-3.5 h-3.5" />
+                    <FontAwesomeIcon icon={faUser} className="h-3.5 w-3.5" />
                     <span>My Profile</span>
                   </button>
 
@@ -239,11 +239,11 @@ export const DashboardHeader = () => {
                       handleLogout();
                     }}
                     disabled={isLoggingOut}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-destructive hover:bg-destructive/10 transition-colors cursor-pointer disabled:opacity-50"
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
                   >
                     <FontAwesomeIcon
                       icon={faRightFromBracket}
-                      className="w-3.5 h-3.5"
+                      className="h-3.5 w-3.5"
                     />
                     <span>Logout</span>
                   </button>

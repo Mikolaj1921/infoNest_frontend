@@ -29,6 +29,7 @@ export const useMarkNotificationAsRead = () => {
       const previousQueries = queryClient.getQueriesData<NotificationsResponse>(
         {
           queryKey: ['notifications'],
+          predicate: (query) => query.queryKey[1] !== 'unread-count',
         },
       );
 
@@ -60,18 +61,19 @@ export const useMarkNotificationAsRead = () => {
         });
       });
 
-      if (wasUnread) {
-        queryClient.setQueryData<{ unreadCount: number }>(
-          ['notifications', 'unread-count'],
-          (current) => ({
-            unreadCount: Math.max(0, (current?.unreadCount ?? 0) - 1),
-          }),
-        );
+      const previousUnreadCount = queryClient.getQueryData<{
+        unreadCount: number;
+      }>(['notifications', 'unread-count']);
+
+      if (wasUnread && previousUnreadCount) {
+        queryClient.setQueryData(['notifications', 'unread-count'], {
+          unreadCount: Math.max(0, previousUnreadCount.unreadCount - 1),
+        });
       }
 
       return {
         snapshots,
-        previousUnreadCount: wasUnread,
+        previousUnreadCount,
       };
     },
 
@@ -80,11 +82,10 @@ export const useMarkNotificationAsRead = () => {
         queryClient.setQueryData(queryKey, data);
       });
 
-      if (context?.previousUnreadCount) {
-        queryClient.invalidateQueries({
-          queryKey: ['notifications', 'unread-count'],
-        });
-      }
+      queryClient.setQueryData(
+        ['notifications', 'unread-count'],
+        context?.previousUnreadCount,
+      );
 
       toast.error('Failed to mark notification as read');
     },
