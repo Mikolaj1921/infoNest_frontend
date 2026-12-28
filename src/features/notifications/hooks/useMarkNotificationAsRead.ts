@@ -15,6 +15,18 @@ interface NotificationCacheSnapshot {
   data: NotificationsResponse | undefined;
 }
 
+// ua: перевірка, чи належить кеш до фільтра непрочитаних сповіщень
+const isUnreadQuery = (queryKey: QueryKey): boolean => {
+  const params = queryKey[1];
+
+  return (
+    typeof params === 'object' &&
+    params !== null &&
+    'isRead' in params &&
+    params.isRead === false
+  );
+};
+
 export const useMarkNotificationAsRead = () => {
   const queryClient = useQueryClient();
 
@@ -49,10 +61,34 @@ export const useMarkNotificationAsRead = () => {
           (item) => item.id === notificationId,
         );
 
-        if (notification && !notification.isRead) {
+        if (!notification) return;
+
+        if (!notification.isRead) {
           wasUnread = true;
         }
 
+        if (isUnreadQuery(queryKey)) {
+          // ua: Видаляємо прочитане сповіщення з кешу Unread
+          const notifications = data.notifications.filter(
+            (item) => item.id !== notificationId,
+          );
+
+          const totalCount = Math.max(0, data.pagination.totalCount - 1);
+
+          queryClient.setQueryData<NotificationsResponse>(queryKey, {
+            ...data,
+            notifications,
+            pagination: {
+              ...data.pagination,
+              totalCount,
+              totalPages: Math.ceil(totalCount / data.pagination.limit),
+            },
+          });
+
+          return;
+        }
+
+        // ua: В інших списках лише оновлюємо статус прочитання
         queryClient.setQueryData<NotificationsResponse>(queryKey, {
           ...data,
           notifications: data.notifications.map((item) =>
@@ -78,6 +114,7 @@ export const useMarkNotificationAsRead = () => {
     },
 
     onError: (_error, _notificationId, context) => {
+      // ua: Відновлюємо попередній кеш, якщо сервер повернув помилку
       context?.snapshots.forEach(({ queryKey, data }) => {
         queryClient.setQueryData(queryKey, data);
       });
@@ -91,6 +128,7 @@ export const useMarkNotificationAsRead = () => {
     },
 
     onSettled: () => {
+      // ua: Синхронізуємо кеш з актуальними даними сервера
       queryClient.invalidateQueries({
         queryKey: ['notifications'],
       });
