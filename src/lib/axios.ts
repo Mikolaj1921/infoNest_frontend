@@ -1,3 +1,5 @@
+// ua: Налаштування Axios та автоматичне оновлення токенів авторизації (фікс для 401 помилок при закінченні сесії)
+
 import axios, {
   AxiosError,
   InternalAxiosRequestConfig,
@@ -8,9 +10,13 @@ import { useAuthStore } from '@/store/useAuthStore';
 
 // ua: Типізуємо чергу: resolve приймає результат повторного запиту api()
 interface FailedRequest {
-  resolve: (value: unknown) => void;
+  resolve: () => void;
   reject: (err: AxiosError) => void;
 }
+
+type RetryableRequest = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+};
 
 const api = axios.create({
   // ua: додаємо захист на випадок, якщо змінна чомусь пуста
@@ -28,19 +34,29 @@ const processQueue = (error: AxiosError | null) => {
     if (error) {
       prom.reject(error);
     } else {
-      prom.resolve(null);
+      prom.resolve();
     }
   });
+
   failedRequestsQueue = [];
+};
+
+// ua: перевірка маршрутів, для яких не потрібно запускати refresh
+const isAuthEndpoint = (url?: string) => {
+  if (!url) return false;
+
+  return (
+    url.includes('/auth/login') ||
+    url.includes('/auth/register') ||
+    url.includes('/auth/refresh')
+  );
 };
 
 // add a request interceptor to include the token in headers
 api.interceptors.response.use(
   (response: AxiosResponse) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & {
-      _retry?: boolean;
-    };
+    const originalRequest = error.config as RetryableRequest | undefined;
 
     // ua: отримуємо clearAuth з стору - Без реакт хуків
     const { clearAuth } = useAuthStore.getState().actions;
@@ -48,41 +64,36 @@ api.interceptors.response.use(
     if (!originalRequest) return Promise.reject(error);
 
     // ua: захист від петлі рефрешу
-    if (originalRequest.url?.includes('/auth/refresh')) {
-      isRefreshing = false;
-      failedRequestsQueue = [];
-      clearAuth();
+    if (error.response?.status === 401 && isAuthEndpoint(originalRequest.url)) {
+      if (originalRequest.url?.includes('/auth/refresh')) {
+        isRefreshing = false;
+        failedRequestsQueue = [];
+        clearAuth();
+      }
+
       return Promise.reject(error);
     }
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      // ua: якщо це запит профілю, відразу розлогінюємо без рефрешу
-      if (originalRequest.url === '/auth/me') {
+    if (error.response?.status === 401) {
+      // ua: повторний 401 означає, що оновлення сесії не допомогло
+      if (originalRequest._retry) {
         clearAuth();
         return Promise.reject(error);
       }
 
-      // ua: Якщо 401 повернув запит логіну або реєстрації — це звичайна помилка валідації полів.
-      // Ми просто відхиляємо проміс далі, повністю блокуючи запуск механізму оновлення токенів.
-      if (
-        originalRequest.url === '/auth/login' ||
-        originalRequest.url === '/auth/register'
-      ) {
-        return Promise.reject(error);
-      }
+      // ua: позначаємо запит перед очікуванням або запуском refresh
+      originalRequest._retry = true;
 
       // ua: якщо вже йде процес рефрешу, заморожуємо запит і чекаємо
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedRequestsQueue.push({
-            // ФІКС: resolve повертає новий виклик api(), щоб компонент отримав дані, а ne undefined
             resolve: () => resolve(api(originalRequest)),
-            reject: (err: AxiosError) => reject(err),
+            reject,
           });
         });
       }
 
-      originalRequest._retry = true;
       isRefreshing = true;
 
       try {
@@ -91,14 +102,18 @@ api.interceptors.response.use(
           {},
           { withCredentials: true },
         );
+
         isRefreshing = false;
-        processQueue(null); // Виконуємо чергу
-        return api(originalRequest); // Виконуємо поточний запит
+        processQueue(null);
+
+        return api(originalRequest);
       } catch (refreshError) {
         isRefreshing = false;
+
         const axiosRefreshError = refreshError as AxiosError;
-        processQueue(axiosRefreshError); // Відхиляємо всю чергу
+        processQueue(axiosRefreshError);
         clearAuth();
+
         return Promise.reject(refreshError);
       }
     }
@@ -122,6 +137,7 @@ api.interceptors.response.use(
     const data = error.response?.data as { message?: string } | undefined;
     const message = data?.message || 'Something went wrong';
     console.error('API Error:', message);
+
     return Promise.reject(error);
   },
 );
