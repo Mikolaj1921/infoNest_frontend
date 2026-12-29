@@ -3,6 +3,7 @@ import api from '@/lib/axios';
 import { User } from '@/types/user';
 // types - model відповіді від API при авторизації
 import { AuthResponse, MessageResponse } from '@/types/auth';
+import { UpdatePasswordDTO, UpdateProfileDTO } from '@/types/profile';
 
 // ua: типізація стандартної API-відповіді бекенду
 interface ApiResponse<T> {
@@ -47,5 +48,25 @@ export const authService = {
       await api.post<ApiResponse<MessageResponse>>('/auth/logout');
 
     return response.data;
+  },
+
+  // ua: оновлення персональних даних користувача
+  updateProfile: async (dto: UpdateProfileDTO): Promise<User> => {
+    const { data: response } = await api.patch<ApiResponse<{ user: User }>>(
+      '/auth/profile',
+      dto,
+    );
+
+    return response.data.user;
+  },
+
+  // ua: зміна пароля користувача
+  updatePassword: async (dto: UpdatePasswordDTO): Promise<MessageResponse> => {
+    const { data: response } = await api.patch<MessageResponse>(
+      '/auth/update-password',
+      dto,
+    );
+
+    return response;
   },
 };
