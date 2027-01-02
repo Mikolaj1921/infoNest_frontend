@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
 import { invitationService } from '@/services/invitation.service';
-import { getApiErrorMessage } from '@/utils/api-error';
 
 interface AcceptInvitationVariables {
   token: string;
@@ -39,10 +38,6 @@ export const useAcceptInvitation = () => {
 
       toast.success('You have joined the workspace!');
       router.push(`/workspaces/${workspaceId}`);
-    },
-
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
     },
   });
 };

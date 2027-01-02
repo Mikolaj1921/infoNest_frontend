@@ -6,7 +6,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { invitationService } from '@/services/invitation.service';
-import { getApiErrorMessage } from '@/utils/api-error';
 
 // ua: параметри скасування запрошення
 interface CancelInvitationVariables {
@@ -30,11 +29,6 @@ export const useCancelInvitation = () => {
       });
 
       toast.success('Invitation cancelled successfully!');
-    },
-
-    // ua: обробка помилки скасування
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
     },
   });
 };

@@ -7,7 +7,6 @@ import { toast } from 'sonner';
 
 import { workspaceService } from '@/services/workspace.service';
 import type { UpdateWorkspaceDTO, Workspace } from '@/types/workspace';
-import { handleGlobalError } from '@/utils/error-handler';
 
 // ua: Хук для оновлення налаштувань Workspace
 export const useUpdateWorkspace = () => {
@@ -41,8 +40,6 @@ export const useUpdateWorkspace = () => {
 
       toast.success('Workspace updated successfully!');
     },
-
-    onError: (error) => handleGlobalError(error),
   });
 };
 
@@ -84,7 +81,5 @@ export const useDeleteWorkspace = () => {
 
       toast.success('Workspace deleted successfully!');
     },
-
-    onError: (error) => handleGlobalError(error),
   });
 };

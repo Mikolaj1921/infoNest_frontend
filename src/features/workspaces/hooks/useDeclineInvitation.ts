@@ -4,10 +4,8 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-
-import { invitationService } from '@/services/invitation.service';
-import { getApiErrorMessage } from '@/utils/api-error';
 import type { WorkspaceInvitation } from '@/types/invitation';
+import { invitationService } from '@/services/invitation.service';
 
 interface DeclineInvitationVariables {
   token: string;
@@ -31,10 +29,6 @@ export const useDeclineInvitation = () => {
       );
 
       toast.success('Invitation declined.');
-    },
-
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
     },
   });
 };

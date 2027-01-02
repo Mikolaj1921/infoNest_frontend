@@ -7,7 +7,6 @@ import { toast } from 'sonner';
 
 import { invitationService } from '@/services/invitation.service';
 import type { CreateWorkspaceInvitationPayload } from '@/types/invitation';
-import { getApiErrorMessage } from '@/utils/api-error';
 
 // ua: параметри створення запрошення
 interface CreateInvitationVariables {
@@ -31,11 +30,6 @@ export const useCreateInvitation = () => {
       });
 
       toast.success('Invitation created successfully!');
-    },
-
-    // ua: обробка помилки створення запрошення
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
     },
   });
 };

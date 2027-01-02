@@ -8,7 +8,6 @@ import { toast } from 'sonner';
 
 import { workspaceService } from '@/services/workspace.service';
 import type { CreateWorkspaceDTO } from '@/types/workspace';
-import { handleGlobalError } from '@/utils/error-handler';
 
 interface UseCreateWorkspaceOptions {
   onSuccessCb?: () => void; // ua: колбек для закриття модалки та очищення полів форми
@@ -32,11 +31,6 @@ export const useCreateWorkspace = (options?: UseCreateWorkspaceOptions) => {
 
       // ua: Закриття модалки
       options?.onSuccessCb?.();
-    },
-
-    onError: (error) => {
-      // ua: Глобальний обробник помилок
-      handleGlobalError(error);
     },
   });
 };
