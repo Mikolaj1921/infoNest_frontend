@@ -3,14 +3,19 @@
 import axios from 'axios';
 
 export const getApiErrorMessage = (error: unknown): string => {
-  // ua: check - чи це помилка від Axios (нп. запит дійшов до сервера або впав по дорозі)
+  // ua: check - чи це помилка від Axios
   if (axios.isAxiosError(error)) {
-    // ua: получ. повідомлення від бекенду
-    return (
-      error.response?.data?.message ||
-      error.message ||
-      'Something went wrong with the API request'
-    );
+    const responseMessage = error.response?.data?.message;
+
+    // ua: перевіряємо, чи backend повернув текстове повідомлення
+    if (
+      typeof responseMessage === 'string' &&
+      responseMessage.trim().length > 0
+    ) {
+      return responseMessage;
+    }
+
+    return error.message || 'Something went wrong with the API request';
   }
 
   // ua: звичайна помилка самого js коду
