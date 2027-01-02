@@ -1,28 +1,50 @@
 'use client';
+
 // use client - мусить бути в лайві - бо це глобально
 
+// ua: глобальна сторінка помилок для всіх компонентів, які використовують use client (on client components)
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faRotateRight,
+  faTriangleExclamation,
+} from '@fortawesome/free-solid-svg-icons';
+import { useEffect } from 'react';
+
 export default function GlobalError({
-  // eslint-disable-next-line
   error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // ua: логування помилок тільки в development
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'development') {
+      console.error('Application error:', error);
+    }
+  }, [error]);
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6 text-center">
-      <div className="rounded-full bg-destructive/10 p-4 text-destructive mb-6">
-        <span className="text-4xl">⚠️</span>
+      <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+        <FontAwesomeIcon icon={faTriangleExclamation} className="text-3xl" />
       </div>
-      <h2 className="text-xl font-bold">Something went wrong!</h2>
-      <p className="mt-2 text-sm text-muted-foreground max-w-xs">
-        An unexpected error has occurred. Please try refreshing the page or come
-        back later.
+
+      <h2 className="text-2xl font-bold text-foreground">
+        Something went wrong
+      </h2>
+
+      <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
+        An unexpected error has occurred. Please try again. If the problem
+        persists, come back later.
       </p>
+
       <button
-        onClick={() => reset()}
-        className="mt-6 rounded-lg border border-border bg-card px-6 py-2 text-sm font-medium hover:bg-accent transition-colors"
+        type="button"
+        onClick={reset}
+        className="mt-7 inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:opacity-90"
       >
+        <FontAwesomeIcon icon={faRotateRight} />
         Try Again
       </button>
     </div>
