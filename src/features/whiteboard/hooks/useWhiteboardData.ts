@@ -34,6 +34,11 @@ export const useUpdateWhiteboard = (workspaceId: string) => {
     }: UpdateWhiteboardPayload & { whiteboardId: string }) =>
       whiteboardService.updateWhiteboard(whiteboardId, workspaceId, payload),
 
+    // ua: залишаємо локальне повідомлення замість глобального toast
+    meta: {
+      suppressGlobalError: true,
+    },
+
     onSuccess: (updatedData) => {
       // ua: оновлюємо лише елементи, щоб не перезаписати новіші налаштування
       queryClient.setQueryData<WorkspaceWhiteboardData | null>(
@@ -75,6 +80,11 @@ export const useUpdateWhiteboardSettings = (workspaceId: string) => {
         workspaceId,
         payload,
       ),
+
+    // ua: залишаємо локальне повідомлення замість глобального toast
+    meta: {
+      suppressGlobalError: true,
+    },
 
     onSuccess: (updatedData) => {
       // ua: оновлюємо лише налаштування, не перезаписуючи новіші елементи
